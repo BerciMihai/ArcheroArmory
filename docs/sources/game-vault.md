@@ -42,6 +42,8 @@ The planned implementation is a **manually downloaded wikitext import adapter**.
 
 No live network adapter or manual wikitext adapter has been implemented yet. The future manual adapter will read only that local file, record revision metadata supplied alongside it, normalize concise rune facts, and attribute the source. It will not store rendered HTML, cookies, headers, tracking data, or personal information.
 
+The initial catalog is instead populated from `catalog/bootstrap/game_vault_runes_1848.json`, a curated factual manifest supplied directly to the project owner. Its metadata explicitly records `import_mode=curated_bootstrap` and `automated_fetch_performed=false`. It contains names, categories, explicit aliases, source attribution, and revision metadata only; detailed effects remain pending and no article prose or images are included.
+
 ## Request frequency
 
 Automated request frequency is **zero**. No scheduled or startup synchronization is permitted. A human may manually refresh the local wikitext file after reviewing the source terms. If written permission is later obtained, any live adapter would use the descriptive ArcheroArmory User-Agent, at most one request at a time, a conservative interval of at least two seconds, conditional requests, and revision-aware caching.

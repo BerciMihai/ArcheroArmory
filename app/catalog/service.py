@@ -32,6 +32,11 @@ class CatalogImportReport:
     unchanged: list[str] = field(default_factory=list)
     conflicts: list[str] = field(default_factory=list)
     invalid: list[str] = field(default_factory=list)
+    category_counts: dict[str, int] = field(default_factory=dict)
+    alias_count: int = 0
+    tier_effect_count: int = 0
+    matched_account_runes: list[str] = field(default_factory=list)
+    unmatched_account_runes: list[str] = field(default_factory=list)
 
     @property
     def changed(self) -> bool:
@@ -64,6 +69,7 @@ def definition_payload(record: NormalizedRune) -> dict:
         "active": record.active,
         "introduced_in_version": record.introduced_in_version,
         "deprecated_in_version": record.deprecated_in_version,
+        "effect_data_status": record.effect_data_status,
     }
 
 
@@ -109,13 +115,32 @@ def find_definition(db: Session, record: NormalizedRune) -> tuple[RuneDefinition
     alias_matches = [item.rune_definition for item in alias_links if item.rune_definition.category == record.category]
     if len(alias_matches) == 1:
         return alias_matches[0], None
-    if len(exact) > 1 or len(alias_matches) > 1:
+    incoming_aliases = {normalize_name(alias.alias) for alias in record.aliases}
+    explicit_matches = [item for item in candidates if normalize_name(item.canonical_name) in incoming_aliases]
+    explicit_matches = list({item.id: item for item in explicit_matches}.values())
+    if len(explicit_matches) == 1:
+        return explicit_matches[0], None
+    if len(exact) > 1 or len(alias_matches) > 1 or len(explicit_matches) > 1:
         return None, f"Ambiguous normalized match for {record.category} / {record.canonical_name}."
     return None, None
 
 
+def is_safe_explicit_alias_match(definition: RuneDefinition, record: NormalizedRune) -> bool:
+    existing_name = normalize_name(definition.canonical_name)
+    canonical_name = normalize_name(record.canonical_name)
+    return any(
+        normalize_name(alias.alias) == existing_name
+        and (alias.alias_type == "former_name" or normalize_name(alias.alias) == canonical_name)
+        for alias in record.aliases
+    )
+
+
 def plan_catalog_import(db: Session, payload: CatalogPayload) -> CatalogImportReport:
-    report = CatalogImportReport()
+    report = CatalogImportReport(
+        category_counts={category: sum(1 for item in payload.runes if item.category == category) for category in sorted({item.category for item in payload.runes})},
+        alias_count=sum(len(item.aliases) for item in payload.runes),
+        tier_effect_count=sum(len(item.tiers) for item in payload.runes),
+    )
     for record in payload.runes:
         definition, ambiguity = find_definition(db, record)
         if ambiguity:
@@ -125,11 +150,17 @@ def plan_catalog_import(db: Session, payload: CatalogPayload) -> CatalogImportRe
             report.additions.append(record.slug)
             continue
         differences = []
+        explicit_alias_match = is_safe_explicit_alias_match(definition, record)
         for field_name, incoming in definition_payload(record).items():
             if field_name == "slug":
                 continue
+            if field_name == "canonical_name" and explicit_alias_match:
+                continue
+            if field_name == "effect_data_status" and definition.effect_data_status == "complete" and incoming == "pending_detailed_import":
+                continue
             if getattr(definition, field_name) != incoming:
                 differences.append(field_name)
+                report.conflicts.append(f"{record.slug}: conflicting {field_name}.")
         tiers = {tier.rarity.casefold(): tier for tier in definition.tiers}
         for incoming in record.tiers:
             tier = tiers.get(incoming.rarity.casefold())
@@ -137,6 +168,7 @@ def plan_catalog_import(db: Session, payload: CatalogPayload) -> CatalogImportRe
                 differences.append(f"tier:{incoming.rarity}")
             elif tier.effect_text != incoming.effect_text or tier.structured_effect_json != incoming.structured_effect_json:
                 differences.append(f"tier:{incoming.rarity}")
+                report.conflicts.append(f"{record.slug}: conflicting tier {incoming.rarity}.")
         if differences:
             report.changes.append(f"{record.slug} ({', '.join(differences)})")
         else:
@@ -154,6 +186,8 @@ def _record_source(
     definition: RuneDefinition | None,
     tier: RuneTier | None = None,
     external_id: str | None = None,
+    source_revision: str | None = None,
+    source_last_edited: datetime | None = None,
 ) -> CatalogSourceRecord:
     digest = content_hash(payload)
     existing = db.scalar(
@@ -168,6 +202,8 @@ def _record_source(
         existing.last_seen_at = now
         existing.observed = True
         existing.no_longer_observed_at = None
+        existing.source_revision = source_revision
+        existing.source_last_edited = source_last_edited
         return existing
     item = CatalogSourceRecord(
         catalog_source=source,
@@ -180,6 +216,8 @@ def _record_source(
         source_category=payload.get("category"),
         source_rarity=payload.get("rarity"),
         source_effect_text=payload.get("effect_text"),
+        source_revision=source_revision,
+        source_last_edited=source_last_edited,
         normalized_payload_json=stable_json(payload),
         content_hash=digest,
         first_seen_at=now,
@@ -247,6 +285,7 @@ def matching_source_count(db: Session, definition: RuneDefinition) -> int:
         "active": definition.active,
         "introduced_in_version": definition.introduced_in_version,
         "deprecated_in_version": definition.deprecated_in_version,
+        "effect_data_status": definition.effect_data_status,
     }
     source_ids = set(
         db.scalars(
@@ -282,7 +321,7 @@ def matching_source_count(db: Session, definition: RuneDefinition) -> int:
 def synchronize_catalog(db: Session, payload: CatalogPayload, dry_run: bool = True) -> CatalogImportReport:
     report = plan_catalog_import(db, payload)
     if dry_run:
-        report.conflicts.extend(report.changes)
+        _report_account_matches(db, payload, report)
         return report
 
     source = ensure_source(db, payload.source)
@@ -293,6 +332,7 @@ def synchronize_catalog(db: Session, payload: CatalogPayload, dry_run: bool = Tr
     now = datetime.now(UTC).replace(tzinfo=None)
     source.last_sync_at = now
     observed_record_ids: set[int] = set()
+    source_last_edited = datetime.fromisoformat(payload.source.last_modified.replace("Z", "+00:00")).replace(tzinfo=None) if payload.source.last_modified else None
 
     for record in payload.runes:
         definition, ambiguity = find_definition(db, record)
@@ -300,6 +340,12 @@ def synchronize_catalog(db: Session, payload: CatalogPayload, dry_run: bool = Tr
             report.conflicts.append(ambiguity)
             continue
         is_new = definition is None
+        explicit_alias_match = definition is not None and is_safe_explicit_alias_match(definition, record)
+        if explicit_alias_match and definition is not None and definition.category == record.category:
+            slug_owner = db.scalar(select(RuneDefinition).where(RuneDefinition.slug == record.slug, RuneDefinition.id != definition.id))
+            if slug_owner is None:
+                definition.canonical_name = record.canonical_name
+                definition.slug = record.slug
         if definition is None:
             definition = RuneDefinition(
                 canonical_name=record.canonical_name,
@@ -310,7 +356,8 @@ def synchronize_catalog(db: Session, payload: CatalogPayload, dry_run: bool = Tr
                 active=record.active,
                 introduced_in_version=record.introduced_in_version,
                 deprecated_in_version=record.deprecated_in_version,
-                verification_status="single_source",
+                verification_status=record.verification_status,
+                effect_data_status=record.effect_data_status,
             )
             db.add(definition)
             db.flush()
@@ -321,17 +368,24 @@ def synchronize_catalog(db: Session, payload: CatalogPayload, dry_run: bool = Tr
             "rune_definition",
             raw_definition,
             record.source_url or payload.source.source_url or source.base_url,
-            record.canonical_name,
+            record.source_name or record.canonical_name,
             definition,
             external_id=record.external_id,
+            source_revision=payload.source.revision_id,
+            source_last_edited=source_last_edited,
         )
         observed_record_ids.add(definition_record.id)
         if not is_new:
-            for field_name in ("canonical_name", "category", "concise_description", "active", "introduced_in_version", "deprecated_in_version"):
+            for field_name in ("canonical_name", "category", "concise_description", "active", "introduced_in_version", "deprecated_in_version", "effect_data_status"):
                 existing = getattr(definition, field_name)
                 incoming = raw_definition[field_name]
+                if field_name == "effect_data_status" and existing == "complete" and incoming == "pending_detailed_import":
+                    continue
                 if existing != incoming:
                     _create_conflict(db, "rune_definition", definition, None, field_name, existing, incoming, definition_record)
+                    message = f"{record.slug}: conflicting {field_name}."
+                    if message not in report.conflicts:
+                        report.conflicts.append(message)
 
         existing_aliases = {alias.normalized_alias: alias for alias in definition.aliases}
         for incoming_alias in record.aliases:
@@ -398,6 +452,8 @@ def synchronize_catalog(db: Session, payload: CatalogPayload, dry_run: bool = Tr
                 definition,
                 tier,
                 incoming_tier.external_id,
+                payload.source.revision_id,
+                source_last_edited,
             )
             observed_record_ids.add(tier_record.id)
             if rarity_changed_from is not None:
@@ -411,12 +467,16 @@ def synchronize_catalog(db: Session, payload: CatalogPayload, dry_run: bool = Tr
                     incoming_tier.rarity,
                     tier_record,
                 )
+                report.conflicts.append(f"{record.slug}: conflicting rarity {incoming_tier.rarity}.")
             if not tier_is_new:
                 for field_name in ("effect_text", "structured_effect_json"):
                     existing = getattr(tier, field_name)
                     incoming = getattr(incoming_tier, field_name)
                     if existing != incoming:
                         _create_conflict(db, "rune_tier", definition, tier, field_name, existing, incoming, tier_record)
+                        message = f"{record.slug}: conflicting tier {incoming_tier.rarity} {field_name}."
+                        if message not in report.conflicts:
+                            report.conflicts.append(message)
 
         source_count = matching_source_count(db, definition)
         if definition.verification_status not in ("in_game_verified",) and source_count >= 2:
@@ -432,9 +492,28 @@ def synchronize_catalog(db: Session, payload: CatalogPayload, dry_run: bool = Tr
             prior.observed = False
             prior.no_longer_observed_at = now
     source.last_successful_sync_at = now
-    report.conflicts.extend(value for value in report.changes if value not in report.conflicts)
+    _report_account_matches(db, payload, report)
     db.commit()
     return report
+
+
+def _report_account_matches(db: Session, payload: CatalogPayload, report: CatalogImportReport) -> None:
+    from app.models import AccountRune
+
+    payload_names = {
+        normalize_name(name)
+        for record in payload.runes
+        for name in (record.canonical_name, *(alias.alias for alias in record.aliases))
+    }
+    account_runes = db.scalars(
+        select(AccountRune).options(joinedload(AccountRune.rune_definition)).order_by(AccountRune.id)
+    ).all()
+    for account_rune in account_runes:
+        label = f"{account_rune.id}:{account_rune.rune_definition.canonical_name}"
+        if normalize_name(account_rune.rune_definition.canonical_name) in payload_names:
+            report.matched_account_runes.append(label)
+        else:
+            report.unmatched_account_runes.append(label)
 
 
 def apply_catalog_import(db: Session, payload: CatalogPayload, dry_run: bool = False) -> CatalogImportReport:
@@ -504,6 +583,7 @@ def catalog_dict(db: Session, source: SourceMetadata | None = None) -> dict:
                 "introduced_in_version": item.introduced_in_version,
                 "deprecated_in_version": item.deprecated_in_version,
                 "verification_status": item.verification_status,
+                "effect_data_status": item.effect_data_status,
                 "aliases": [
                     {"alias": alias.alias, "alias_type": alias.alias_type, "language": alias.language}
                     for alias in sorted(item.aliases, key=lambda value: (value.normalized_alias, value.alias_type))
@@ -523,6 +603,16 @@ def catalog_dict(db: Session, source: SourceMetadata | None = None) -> dict:
                         if record.catalog_source and record.catalog_source.attribution_text
                     }
                 ),
+                "source_revision": {
+                    key: value
+                    for key, value in sorted(
+                        {
+                            record.catalog_source.slug: record.source_revision
+                            for record in item.source_records
+                            if record.catalog_source and record.source_revision
+                        }.items()
+                    )
+                },
             }
             for item in definitions
         ],

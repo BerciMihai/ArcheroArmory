@@ -13,7 +13,9 @@ from app.models import CatalogSource
 def main() -> None:
     parser = argparse.ArgumentParser(description="Import a normalized Archero 2 rune catalog JSON file.")
     parser.add_argument("file", type=Path)
-    parser.add_argument("--dry-run", action="store_true")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--dry-run", action="store_true")
+    mode.add_argument("--apply", action="store_true")
     args = parser.parse_args()
     try:
         payload = LocalJsonCatalogSource().load(args.file)
@@ -35,6 +37,12 @@ def main() -> None:
         print(f"Unchanged: {len(report.unchanged)}")
         print(f"Conflicted: {len(report.conflicts)}")
         print(f"Invalid: {len(report.invalid)}")
+        for category, count in sorted(report.category_counts.items()):
+            print(f"{category}: {count}")
+        print(f"Aliases: {report.alias_count}")
+        print(f"Tier/effects: {report.tier_effect_count}")
+        print(f"Matched account runes: {len(report.matched_account_runes)}")
+        print(f"Unmatched account runes: {len(report.unmatched_account_runes)}")
         for conflict in report.conflicts:
             print(f"  ! {conflict}")
         if report.conflicts or report.invalid:

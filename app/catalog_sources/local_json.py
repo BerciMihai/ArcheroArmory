@@ -53,9 +53,11 @@ class LocalJsonCatalogSource(BaseCatalogSource):
         if not isinstance(source, dict):
             errors.append("source must be an object.")
         else:
-            for key in ("name", "attribution"):
-                if not isinstance(source.get(key), str) or not source[key].strip():
-                    errors.append(f"source.{key} must be a non-empty string.")
+            name = source.get("source_name", source.get("name"))
+            if not isinstance(name, str) or not name.strip():
+                errors.append("source.source_name or source.name must be a non-empty string.")
+            if not isinstance(source.get("attribution"), str) or not source["attribution"].strip():
+                errors.append("source.attribution must be a non-empty string.")
         runes = value.get("runes")
         if not isinstance(runes, list):
             errors.append("runes must be an array.")
@@ -70,13 +72,17 @@ class LocalJsonCatalogSource(BaseCatalogSource):
     def normalize(self, parsed: dict[str, Any]) -> CatalogPayload:
         source_raw = parsed.get("source") if isinstance(parsed.get("source"), dict) else {}
         self._metadata = SourceMetadata(
-            name=str(source_raw.get("name") or "Local JSON").strip(),
+            name=str(source_raw.get("source_name") or source_raw.get("name") or "Local JSON").strip(),
             attribution=str(source_raw.get("attribution") or "Locally supplied structured data").strip(),
             source_url=_optional_text(source_raw.get("source_url")),
             synchronized_at=_optional_text(source_raw.get("synchronized_at")),
-            slug=str(source_raw.get("slug") or "manual-json").strip(),
+            slug=str(source_raw.get("source_slug") or source_raw.get("slug") or "manual-json").strip(),
             source_type=str(source_raw.get("source_type") or "manual_json").strip(),
             adapter_version=str(source_raw.get("adapter_version") or "2.0").strip(),
+            revision_id=_optional_text(source_raw.get("source_revision")),
+            last_modified=_optional_text(source_raw.get("source_last_edited")),
+            import_mode=_optional_text(source_raw.get("import_mode")),
+            automated_fetch_performed=source_raw.get("automated_fetch_performed") is True,
         )
         runes: list[NormalizedRune] = []
         raw_runes = parsed.get("runes", [])
@@ -129,6 +135,8 @@ class LocalJsonCatalogSource(BaseCatalogSource):
                     tiers=tuple(tiers),
                     external_id=_optional_text(item.get("external_id")),
                     source_url=_optional_text(item.get("source_url")),
+                    source_name=_optional_text(item.get("source_name")),
+                    effect_data_status=str(item.get("effect_data_status") or "pending_detailed_import").strip(),
                 )
             )
         return CatalogPayload(schema_version=CATALOG_SCHEMA_VERSION, source=self._metadata, runes=tuple(runes))
@@ -149,6 +157,8 @@ class LocalJsonCatalogSource(BaseCatalogSource):
                 errors.append(f"{label}.category must be one of {', '.join(RUNE_CATEGORIES)}.")
             if rune.verification_status not in CATALOG_VERIFICATION_STATUSES:
                 errors.append(f"{label}.verification_status is invalid.")
+            if rune.effect_data_status not in ("pending_detailed_import", "complete"):
+                errors.append(f"{label}.effect_data_status is invalid.")
             if rune.slug in slugs:
                 errors.append(f"Duplicate slug: {rune.slug}.")
             slugs.add(rune.slug)

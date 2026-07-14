@@ -26,6 +26,10 @@ class SourceMetadata:
     slug: str = "manual-json"
     source_type: str = "manual_json"
     adapter_version: str = ADAPTER_VERSION
+    revision_id: str | None = None
+    last_modified: str | None = None
+    import_mode: str | None = None
+    automated_fetch_performed: bool = False
 
 
 @dataclass(frozen=True)
@@ -59,6 +63,8 @@ class NormalizedRune:
     tiers: tuple[NormalizedTier, ...] = field(default_factory=tuple)
     external_id: str | None = None
     source_url: str | None = None
+    source_name: str | None = None
+    effect_data_status: str = "pending_detailed_import"
 
 
 @dataclass(frozen=True)

@@ -301,6 +301,25 @@ All approved adapters must use structured APIs/feeds where available, a descript
 
 Raw snapshots live under `catalog/source_snapshots/<source-slug>/` and are ignored by Git by default. `COMMIT_CATALOG_SOURCE_SNAPSHOTS=false` records this default. To recover from a bad sync, disable the source, review conflicts, and restore a timestamped SQLite backup if necessary; then rerun migrations and dry-run the corrected source.
 
+### Curated Game Vault bootstrap
+
+The initial 46-definition Archero 2 rune catalog is stored in `catalog/bootstrap/game_vault_runes_1848.json`. It was supplied as a curated factual manifest and was not fetched automatically. The source terms prohibit automated access without written permission, so ArcheroArmory has no live Game Vault adapter.
+
+Preview without changing SQLite:
+
+```powershell
+python -m app.catalog.import_json catalog\bootstrap\game_vault_runes_1848.json --dry-run
+```
+
+Apply explicitly and export the normalized catalog:
+
+```powershell
+python -m app.catalog.import_json catalog\bootstrap\game_vault_runes_1848.json --apply
+python -m app.catalog.export_json
+```
+
+The bootstrap contains 46 stable definitions and seven explicit aliases. Detailed rarity effects are intentionally absent and appear in the UI as **Effect details pending**. Applying the same revision again is idempotent. Explicit former-name aliases reuse existing definitions so account rune fields and build associations remain attached; unmatched account runes are reported and never deleted.
+
 ## Import review and future video recognition
 
 `ImportSession` stores file-level metadata and a hash. `ImportCandidate` stores a tentative rune match, detected fields, frame timestamp, confidence, status, and reviewer notes. The review screen supports matching unknown candidates, correcting rarity/enhancement/equipped state, accepting or rejecting them, and applying all accepted candidates idempotently.

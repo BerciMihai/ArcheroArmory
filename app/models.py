@@ -93,6 +93,7 @@ class RuneDefinition(TimestampMixin, Base):
     introduced_in_version: Mapped[str | None] = mapped_column(String(50), nullable=True)
     deprecated_in_version: Mapped[str | None] = mapped_column(String(50), nullable=True)
     verification_status: Mapped[str] = mapped_column(String(30), default="unverified", nullable=False, index=True)
+    effect_data_status: Mapped[str] = mapped_column(String(40), default="pending_detailed_import", nullable=False, index=True)
 
     tiers: Mapped[list[RuneTier]] = relationship(back_populates="rune_definition", cascade="all, delete-orphan")
     aliases: Mapped[list[RuneAlias]] = relationship(back_populates="rune_definition", cascade="all, delete-orphan")
@@ -177,6 +178,8 @@ class CatalogSourceRecord(TimestampMixin, Base):
     source_category: Mapped[str | None] = mapped_column(String(80), nullable=True)
     source_rarity: Mapped[str | None] = mapped_column(String(80), nullable=True)
     source_effect_text: Mapped[str | None] = mapped_column(Text, nullable=True)
+    source_revision: Mapped[str | None] = mapped_column(String(100), nullable=True, index=True)
+    source_last_edited: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     normalized_payload_json: Mapped[str] = mapped_column(Text)
     content_hash: Mapped[str] = mapped_column(String(64), index=True)
     first_seen_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, nullable=False)

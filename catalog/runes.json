@@ -9,5 +9,922 @@
     "synchronized_at": null,
     "adapter_version": "2.0"
   },
-  "runes": []
+  "runes": [
+    {
+      "canonical_name": "Arrow Rain",
+      "slug": "arrow-rain",
+      "category": "Ability",
+      "concise_description": null,
+      "active": true,
+      "introduced_in_version": null,
+      "deprecated_in_version": null,
+      "verification_status": "single_source",
+      "effect_data_status": "pending_detailed_import",
+      "aliases": [],
+      "tiers": [],
+      "attribution": [
+        "Archero 2 Wiki and Guides — Game Vault community wiki"
+      ],
+      "source_revision": {
+        "game-vault": "1848"
+      }
+    },
+    {
+      "canonical_name": "Circle",
+      "slug": "circle",
+      "category": "Ability",
+      "concise_description": null,
+      "active": true,
+      "introduced_in_version": null,
+      "deprecated_in_version": null,
+      "verification_status": "single_source",
+      "effect_data_status": "pending_detailed_import",
+      "aliases": [],
+      "tiers": [],
+      "attribution": [
+        "Archero 2 Wiki and Guides — Game Vault community wiki"
+      ],
+      "source_revision": {
+        "game-vault": "1848"
+      }
+    },
+    {
+      "canonical_name": "Equinox Bloom",
+      "slug": "equinox-bloom",
+      "category": "Ability",
+      "concise_description": null,
+      "active": true,
+      "introduced_in_version": null,
+      "deprecated_in_version": null,
+      "verification_status": "single_source",
+      "effect_data_status": "pending_detailed_import",
+      "aliases": [],
+      "tiers": [],
+      "attribution": [
+        "Archero 2 Wiki and Guides — Game Vault community wiki"
+      ],
+      "source_revision": {
+        "game-vault": "1848"
+      }
+    },
+    {
+      "canonical_name": "Flamenox Touch",
+      "slug": "flamenox-touch",
+      "category": "Ability",
+      "concise_description": null,
+      "active": true,
+      "introduced_in_version": null,
+      "deprecated_in_version": null,
+      "verification_status": "single_source",
+      "effect_data_status": "pending_detailed_import",
+      "aliases": [
+        {
+          "alias": "Flame-Poison Touch",
+          "alias_type": "former_name",
+          "language": "en"
+        }
+      ],
+      "tiers": [],
+      "attribution": [
+        "Archero 2 Wiki and Guides — Game Vault community wiki"
+      ],
+      "source_revision": {
+        "game-vault": "1848"
+      }
+    },
+    {
+      "canonical_name": "Frostshock Touch",
+      "slug": "frostshock-touch",
+      "category": "Ability",
+      "concise_description": null,
+      "active": true,
+      "introduced_in_version": null,
+      "deprecated_in_version": null,
+      "verification_status": "single_source",
+      "effect_data_status": "pending_detailed_import",
+      "aliases": [
+        {
+          "alias": "Frost-Thunder Touch",
+          "alias_type": "former_name",
+          "language": "en"
+        }
+      ],
+      "tiers": [],
+      "attribution": [
+        "Archero 2 Wiki and Guides — Game Vault community wiki"
+      ],
+      "source_revision": {
+        "game-vault": "1848"
+      }
+    },
+    {
+      "canonical_name": "Healing Sprite",
+      "slug": "healing-sprite",
+      "category": "Ability",
+      "concise_description": null,
+      "active": true,
+      "introduced_in_version": null,
+      "deprecated_in_version": null,
+      "verification_status": "single_source",
+      "effect_data_status": "pending_detailed_import",
+      "aliases": [],
+      "tiers": [],
+      "attribution": [
+        "Archero 2 Wiki and Guides — Game Vault community wiki"
+      ],
+      "source_revision": {
+        "game-vault": "1848"
+      }
+    },
+    {
+      "canonical_name": "Melee Sprite",
+      "slug": "melee-sprite",
+      "category": "Ability",
+      "concise_description": null,
+      "active": true,
+      "introduced_in_version": null,
+      "deprecated_in_version": null,
+      "verification_status": "single_source",
+      "effect_data_status": "pending_detailed_import",
+      "aliases": [],
+      "tiers": [],
+      "attribution": [
+        "Archero 2 Wiki and Guides — Game Vault community wiki"
+      ],
+      "source_revision": {
+        "game-vault": "1848"
+      }
+    },
+    {
+      "canonical_name": "Plant Summon",
+      "slug": "plant-summon",
+      "category": "Ability",
+      "concise_description": null,
+      "active": true,
+      "introduced_in_version": null,
+      "deprecated_in_version": null,
+      "verification_status": "single_source",
+      "effect_data_status": "pending_detailed_import",
+      "aliases": [],
+      "tiers": [],
+      "attribution": [
+        "Archero 2 Wiki and Guides — Game Vault community wiki"
+      ],
+      "source_revision": {
+        "game-vault": "1848"
+      }
+    },
+    {
+      "canonical_name": "Ring of Agony",
+      "slug": "ring-of-agony",
+      "category": "Ability",
+      "concise_description": null,
+      "active": true,
+      "introduced_in_version": null,
+      "deprecated_in_version": null,
+      "verification_status": "single_source",
+      "effect_data_status": "pending_detailed_import",
+      "aliases": [],
+      "tiers": [],
+      "attribution": [
+        "Archero 2 Wiki and Guides — Game Vault community wiki"
+      ],
+      "source_revision": {
+        "game-vault": "1848"
+      }
+    },
+    {
+      "canonical_name": "Star of Fury",
+      "slug": "star-of-fury",
+      "category": "Ability",
+      "concise_description": null,
+      "active": true,
+      "introduced_in_version": null,
+      "deprecated_in_version": null,
+      "verification_status": "single_source",
+      "effect_data_status": "pending_detailed_import",
+      "aliases": [],
+      "tiers": [],
+      "attribution": [
+        "Archero 2 Wiki and Guides — Game Vault community wiki"
+      ],
+      "source_revision": {
+        "game-vault": "1848"
+      }
+    },
+    {
+      "canonical_name": "Star of Time",
+      "slug": "star-of-time",
+      "category": "Ability",
+      "concise_description": null,
+      "active": true,
+      "introduced_in_version": null,
+      "deprecated_in_version": null,
+      "verification_status": "single_source",
+      "effect_data_status": "pending_detailed_import",
+      "aliases": [],
+      "tiers": [],
+      "attribution": [
+        "Archero 2 Wiki and Guides — Game Vault community wiki"
+      ],
+      "source_revision": {
+        "game-vault": "1848"
+      }
+    },
+    {
+      "canonical_name": "Strike Potion",
+      "slug": "strike-potion",
+      "category": "Ability",
+      "concise_description": null,
+      "active": true,
+      "introduced_in_version": null,
+      "deprecated_in_version": null,
+      "verification_status": "single_source",
+      "effect_data_status": "pending_detailed_import",
+      "aliases": [],
+      "tiers": [],
+      "attribution": [
+        "Archero 2 Wiki and Guides — Game Vault community wiki"
+      ],
+      "source_revision": {
+        "game-vault": "1848"
+      }
+    },
+    {
+      "canonical_name": "Sword of Time",
+      "slug": "sword-of-time",
+      "category": "Ability",
+      "concise_description": null,
+      "active": true,
+      "introduced_in_version": null,
+      "deprecated_in_version": null,
+      "verification_status": "single_source",
+      "effect_data_status": "pending_detailed_import",
+      "aliases": [],
+      "tiers": [],
+      "attribution": [
+        "Archero 2 Wiki and Guides — Game Vault community wiki"
+      ],
+      "source_revision": {
+        "game-vault": "1848"
+      }
+    },
+    {
+      "canonical_name": "Devil Pact",
+      "slug": "devil-pact",
+      "category": "Blessing",
+      "concise_description": null,
+      "active": true,
+      "introduced_in_version": null,
+      "deprecated_in_version": null,
+      "verification_status": "single_source",
+      "effect_data_status": "pending_detailed_import",
+      "aliases": [],
+      "tiers": [],
+      "attribution": [
+        "Archero 2 Wiki and Guides — Game Vault community wiki"
+      ],
+      "source_revision": {
+        "game-vault": "1848"
+      }
+    },
+    {
+      "canonical_name": "Guardian",
+      "slug": "guardian",
+      "category": "Blessing",
+      "concise_description": null,
+      "active": true,
+      "introduced_in_version": null,
+      "deprecated_in_version": null,
+      "verification_status": "single_source",
+      "effect_data_status": "pending_detailed_import",
+      "aliases": [],
+      "tiers": [],
+      "attribution": [
+        "Archero 2 Wiki and Guides — Game Vault community wiki"
+      ],
+      "source_revision": {
+        "game-vault": "1848"
+      }
+    },
+    {
+      "canonical_name": "Intelligence",
+      "slug": "intelligence",
+      "category": "Blessing",
+      "concise_description": null,
+      "active": true,
+      "introduced_in_version": null,
+      "deprecated_in_version": null,
+      "verification_status": "single_source",
+      "effect_data_status": "pending_detailed_import",
+      "aliases": [],
+      "tiers": [],
+      "attribution": [
+        "Archero 2 Wiki and Guides — Game Vault community wiki"
+      ],
+      "source_revision": {
+        "game-vault": "1848"
+      }
+    },
+    {
+      "canonical_name": "Lucky Shadow",
+      "slug": "lucky-shadow",
+      "category": "Blessing",
+      "concise_description": null,
+      "active": true,
+      "introduced_in_version": null,
+      "deprecated_in_version": null,
+      "verification_status": "single_source",
+      "effect_data_status": "pending_detailed_import",
+      "aliases": [],
+      "tiers": [],
+      "attribution": [
+        "Archero 2 Wiki and Guides — Game Vault community wiki"
+      ],
+      "source_revision": {
+        "game-vault": "1848"
+      }
+    },
+    {
+      "canonical_name": "Rabbit's Foot",
+      "slug": "rabbits-foot",
+      "category": "Blessing",
+      "concise_description": null,
+      "active": true,
+      "introduced_in_version": null,
+      "deprecated_in_version": null,
+      "verification_status": "single_source",
+      "effect_data_status": "pending_detailed_import",
+      "aliases": [],
+      "tiers": [],
+      "attribution": [
+        "Archero 2 Wiki and Guides — Game Vault community wiki"
+      ],
+      "source_revision": {
+        "game-vault": "1848"
+      }
+    },
+    {
+      "canonical_name": "Resilience",
+      "slug": "resilience",
+      "category": "Blessing",
+      "concise_description": null,
+      "active": true,
+      "introduced_in_version": null,
+      "deprecated_in_version": null,
+      "verification_status": "single_source",
+      "effect_data_status": "pending_detailed_import",
+      "aliases": [],
+      "tiers": [],
+      "attribution": [
+        "Archero 2 Wiki and Guides — Game Vault community wiki"
+      ],
+      "source_revision": {
+        "game-vault": "1848"
+      }
+    },
+    {
+      "canonical_name": "Revive",
+      "slug": "revive",
+      "category": "Blessing",
+      "concise_description": null,
+      "active": true,
+      "introduced_in_version": null,
+      "deprecated_in_version": null,
+      "verification_status": "single_source",
+      "effect_data_status": "pending_detailed_import",
+      "aliases": [],
+      "tiers": [],
+      "attribution": [
+        "Archero 2 Wiki and Guides — Game Vault community wiki"
+      ],
+      "source_revision": {
+        "game-vault": "1848"
+      }
+    },
+    {
+      "canonical_name": "Dragonflight Sword",
+      "slug": "dragonflight-sword",
+      "category": "Enhancement",
+      "concise_description": null,
+      "active": true,
+      "introduced_in_version": null,
+      "deprecated_in_version": null,
+      "verification_status": "single_source",
+      "effect_data_status": "pending_detailed_import",
+      "aliases": [],
+      "tiers": [],
+      "attribution": [
+        "Archero 2 Wiki and Guides — Game Vault community wiki"
+      ],
+      "source_revision": {
+        "game-vault": "1848"
+      }
+    },
+    {
+      "canonical_name": "Flamenox Seal",
+      "slug": "flamenox-seal",
+      "category": "Enhancement",
+      "concise_description": null,
+      "active": true,
+      "introduced_in_version": null,
+      "deprecated_in_version": null,
+      "verification_status": "single_source",
+      "effect_data_status": "pending_detailed_import",
+      "aliases": [
+        {
+          "alias": "Flame-Poison Seal",
+          "alias_type": "former_name",
+          "language": "en"
+        }
+      ],
+      "tiers": [],
+      "attribution": [
+        "Archero 2 Wiki and Guides — Game Vault community wiki"
+      ],
+      "source_revision": {
+        "game-vault": "1848"
+      }
+    },
+    {
+      "canonical_name": "Frostshock Seal",
+      "slug": "frostshock-seal",
+      "category": "Enhancement",
+      "concise_description": null,
+      "active": true,
+      "introduced_in_version": null,
+      "deprecated_in_version": null,
+      "verification_status": "single_source",
+      "effect_data_status": "pending_detailed_import",
+      "aliases": [
+        {
+          "alias": "Frost-Thunder Seal",
+          "alias_type": "former_name",
+          "language": "en"
+        }
+      ],
+      "tiers": [],
+      "attribution": [
+        "Archero 2 Wiki and Guides — Game Vault community wiki"
+      ],
+      "source_revision": {
+        "game-vault": "1848"
+      }
+    },
+    {
+      "canonical_name": "Giant Meteor",
+      "slug": "giant-meteor",
+      "category": "Enhancement",
+      "concise_description": null,
+      "active": true,
+      "introduced_in_version": null,
+      "deprecated_in_version": null,
+      "verification_status": "single_source",
+      "effect_data_status": "pending_detailed_import",
+      "aliases": [],
+      "tiers": [],
+      "attribution": [
+        "Archero 2 Wiki and Guides — Game Vault community wiki"
+      ],
+      "source_revision": {
+        "game-vault": "1848"
+      }
+    },
+    {
+      "canonical_name": "Potion Magnet",
+      "slug": "potion-magnet",
+      "category": "Enhancement",
+      "concise_description": null,
+      "active": true,
+      "introduced_in_version": null,
+      "deprecated_in_version": null,
+      "verification_status": "single_source",
+      "effect_data_status": "pending_detailed_import",
+      "aliases": [],
+      "tiers": [],
+      "attribution": [
+        "Archero 2 Wiki and Guides — Game Vault community wiki"
+      ],
+      "source_revision": {
+        "game-vault": "1848"
+      }
+    },
+    {
+      "canonical_name": "Ricochet Strike",
+      "slug": "ricochet-strike",
+      "category": "Enhancement",
+      "concise_description": null,
+      "active": true,
+      "introduced_in_version": null,
+      "deprecated_in_version": null,
+      "verification_status": "single_source",
+      "effect_data_status": "pending_detailed_import",
+      "aliases": [
+        {
+          "alias": "Ricocheting Strike",
+          "alias_type": "former_name",
+          "language": "en"
+        }
+      ],
+      "tiers": [],
+      "attribution": [
+        "Archero 2 Wiki and Guides — Game Vault community wiki"
+      ],
+      "source_revision": {
+        "game-vault": "1848"
+      }
+    },
+    {
+      "canonical_name": "Rootguard",
+      "slug": "rootguard",
+      "category": "Enhancement",
+      "concise_description": null,
+      "active": true,
+      "introduced_in_version": null,
+      "deprecated_in_version": null,
+      "verification_status": "single_source",
+      "effect_data_status": "pending_detailed_import",
+      "aliases": [],
+      "tiers": [],
+      "attribution": [
+        "Archero 2 Wiki and Guides — Game Vault community wiki"
+      ],
+      "source_revision": {
+        "game-vault": "1848"
+      }
+    },
+    {
+      "canonical_name": "Sawblade Circle",
+      "slug": "sawblade-circle",
+      "category": "Enhancement",
+      "concise_description": null,
+      "active": true,
+      "introduced_in_version": null,
+      "deprecated_in_version": null,
+      "verification_status": "single_source",
+      "effect_data_status": "pending_detailed_import",
+      "aliases": [],
+      "tiers": [],
+      "attribution": [
+        "Archero 2 Wiki and Guides — Game Vault community wiki"
+      ],
+      "source_revision": {
+        "game-vault": "1848"
+      }
+    },
+    {
+      "canonical_name": "Sharp Arrow",
+      "slug": "sharp-arrow",
+      "category": "Enhancement",
+      "concise_description": null,
+      "active": true,
+      "introduced_in_version": null,
+      "deprecated_in_version": null,
+      "verification_status": "single_source",
+      "effect_data_status": "pending_detailed_import",
+      "aliases": [],
+      "tiers": [],
+      "attribution": [
+        "Archero 2 Wiki and Guides — Game Vault community wiki"
+      ],
+      "source_revision": {
+        "game-vault": "1848"
+      }
+    },
+    {
+      "canonical_name": "Spin SPD Up",
+      "slug": "spin-spd-up",
+      "category": "Enhancement",
+      "concise_description": null,
+      "active": true,
+      "introduced_in_version": null,
+      "deprecated_in_version": null,
+      "verification_status": "single_source",
+      "effect_data_status": "pending_detailed_import",
+      "aliases": [
+        {
+          "alias": "Rotating SPD Up",
+          "alias_type": "former_name",
+          "language": "en"
+        }
+      ],
+      "tiers": [],
+      "attribution": [
+        "Archero 2 Wiki and Guides — Game Vault community wiki"
+      ],
+      "source_revision": {
+        "game-vault": "1848"
+      }
+    },
+    {
+      "canonical_name": "Sprite Link",
+      "slug": "sprite-link",
+      "category": "Enhancement",
+      "concise_description": null,
+      "active": true,
+      "introduced_in_version": null,
+      "deprecated_in_version": null,
+      "verification_status": "single_source",
+      "effect_data_status": "pending_detailed_import",
+      "aliases": [],
+      "tiers": [],
+      "attribution": [
+        "Archero 2 Wiki and Guides — Game Vault community wiki"
+      ],
+      "source_revision": {
+        "game-vault": "1848"
+      }
+    },
+    {
+      "canonical_name": "Sprite Multishot",
+      "slug": "sprite-multishot",
+      "category": "Enhancement",
+      "concise_description": null,
+      "active": true,
+      "introduced_in_version": null,
+      "deprecated_in_version": null,
+      "verification_status": "single_source",
+      "effect_data_status": "pending_detailed_import",
+      "aliases": [],
+      "tiers": [],
+      "attribution": [
+        "Archero 2 Wiki and Guides — Game Vault community wiki"
+      ],
+      "source_revision": {
+        "game-vault": "1848"
+      }
+    },
+    {
+      "canonical_name": "Vine Bind",
+      "slug": "vine-bind",
+      "category": "Enhancement",
+      "concise_description": null,
+      "active": true,
+      "introduced_in_version": null,
+      "deprecated_in_version": null,
+      "verification_status": "single_source",
+      "effect_data_status": "pending_detailed_import",
+      "aliases": [],
+      "tiers": [],
+      "attribution": [
+        "Archero 2 Wiki and Guides — Game Vault community wiki"
+      ],
+      "source_revision": {
+        "game-vault": "1848"
+      }
+    },
+    {
+      "canonical_name": "Arrow of Echoes",
+      "slug": "arrow-of-echoes",
+      "category": "Etched",
+      "concise_description": null,
+      "active": true,
+      "introduced_in_version": null,
+      "deprecated_in_version": null,
+      "verification_status": "single_source",
+      "effect_data_status": "pending_detailed_import",
+      "aliases": [
+        {
+          "alias": "Arrow Of Echoes",
+          "alias_type": "spelling_variant",
+          "language": "en"
+        }
+      ],
+      "tiers": [],
+      "attribution": [
+        "Archero 2 Wiki and Guides — Game Vault community wiki"
+      ],
+      "source_revision": {
+        "game-vault": "1848"
+      }
+    },
+    {
+      "canonical_name": "Echo Scythe",
+      "slug": "echo-scythe",
+      "category": "Etched",
+      "concise_description": null,
+      "active": true,
+      "introduced_in_version": null,
+      "deprecated_in_version": null,
+      "verification_status": "single_source",
+      "effect_data_status": "pending_detailed_import",
+      "aliases": [],
+      "tiers": [],
+      "attribution": [
+        "Archero 2 Wiki and Guides — Game Vault community wiki"
+      ],
+      "source_revision": {
+        "game-vault": "1848"
+      }
+    },
+    {
+      "canonical_name": "Elemental Crit",
+      "slug": "elemental-crit",
+      "category": "Etched",
+      "concise_description": null,
+      "active": true,
+      "introduced_in_version": null,
+      "deprecated_in_version": null,
+      "verification_status": "single_source",
+      "effect_data_status": "pending_detailed_import",
+      "aliases": [],
+      "tiers": [],
+      "attribution": [
+        "Archero 2 Wiki and Guides — Game Vault community wiki"
+      ],
+      "source_revision": {
+        "game-vault": "1848"
+      }
+    },
+    {
+      "canonical_name": "Elemental Domain",
+      "slug": "elemental-domain",
+      "category": "Etched",
+      "concise_description": null,
+      "active": true,
+      "introduced_in_version": null,
+      "deprecated_in_version": null,
+      "verification_status": "single_source",
+      "effect_data_status": "pending_detailed_import",
+      "aliases": [],
+      "tiers": [],
+      "attribution": [
+        "Archero 2 Wiki and Guides — Game Vault community wiki"
+      ],
+      "source_revision": {
+        "game-vault": "1848"
+      }
+    },
+    {
+      "canonical_name": "Life Surge",
+      "slug": "life-surge",
+      "category": "Etched",
+      "concise_description": null,
+      "active": true,
+      "introduced_in_version": null,
+      "deprecated_in_version": null,
+      "verification_status": "single_source",
+      "effect_data_status": "pending_detailed_import",
+      "aliases": [],
+      "tiers": [],
+      "attribution": [
+        "Archero 2 Wiki and Guides — Game Vault community wiki"
+      ],
+      "source_revision": {
+        "game-vault": "1848"
+      }
+    },
+    {
+      "canonical_name": "Meteor Split",
+      "slug": "meteor-split",
+      "category": "Etched",
+      "concise_description": null,
+      "active": true,
+      "introduced_in_version": null,
+      "deprecated_in_version": null,
+      "verification_status": "single_source",
+      "effect_data_status": "pending_detailed_import",
+      "aliases": [],
+      "tiers": [],
+      "attribution": [
+        "Archero 2 Wiki and Guides — Game Vault community wiki"
+      ],
+      "source_revision": {
+        "game-vault": "1848"
+      }
+    },
+    {
+      "canonical_name": "Orbital Orb",
+      "slug": "orbital-orb",
+      "category": "Etched",
+      "concise_description": null,
+      "active": true,
+      "introduced_in_version": null,
+      "deprecated_in_version": null,
+      "verification_status": "single_source",
+      "effect_data_status": "pending_detailed_import",
+      "aliases": [],
+      "tiers": [],
+      "attribution": [
+        "Archero 2 Wiki and Guides — Game Vault community wiki"
+      ],
+      "source_revision": {
+        "game-vault": "1848"
+      }
+    },
+    {
+      "canonical_name": "Potion Spring",
+      "slug": "potion-spring",
+      "category": "Etched",
+      "concise_description": null,
+      "active": true,
+      "introduced_in_version": null,
+      "deprecated_in_version": null,
+      "verification_status": "single_source",
+      "effect_data_status": "pending_detailed_import",
+      "aliases": [],
+      "tiers": [],
+      "attribution": [
+        "Archero 2 Wiki and Guides — Game Vault community wiki"
+      ],
+      "source_revision": {
+        "game-vault": "1848"
+      }
+    },
+    {
+      "canonical_name": "Pulsing Orb",
+      "slug": "pulsing-orb",
+      "category": "Etched",
+      "concise_description": null,
+      "active": true,
+      "introduced_in_version": null,
+      "deprecated_in_version": null,
+      "verification_status": "single_source",
+      "effect_data_status": "pending_detailed_import",
+      "aliases": [],
+      "tiers": [],
+      "attribution": [
+        "Archero 2 Wiki and Guides — Game Vault community wiki"
+      ],
+      "source_revision": {
+        "game-vault": "1848"
+      }
+    },
+    {
+      "canonical_name": "Sprite Assist",
+      "slug": "sprite-assist",
+      "category": "Etched",
+      "concise_description": null,
+      "active": true,
+      "introduced_in_version": null,
+      "deprecated_in_version": null,
+      "verification_status": "single_source",
+      "effect_data_status": "pending_detailed_import",
+      "aliases": [],
+      "tiers": [],
+      "attribution": [
+        "Archero 2 Wiki and Guides — Game Vault community wiki"
+      ],
+      "source_revision": {
+        "game-vault": "1848"
+      }
+    },
+    {
+      "canonical_name": "Sprite's Awe",
+      "slug": "sprites-awe",
+      "category": "Etched",
+      "concise_description": null,
+      "active": true,
+      "introduced_in_version": null,
+      "deprecated_in_version": null,
+      "verification_status": "single_source",
+      "effect_data_status": "pending_detailed_import",
+      "aliases": [],
+      "tiers": [],
+      "attribution": [
+        "Archero 2 Wiki and Guides — Game Vault community wiki"
+      ],
+      "source_revision": {
+        "game-vault": "1848"
+      }
+    },
+    {
+      "canonical_name": "Sword Strike Aerie",
+      "slug": "sword-strike-aerie",
+      "category": "Etched",
+      "concise_description": null,
+      "active": true,
+      "introduced_in_version": null,
+      "deprecated_in_version": null,
+      "verification_status": "single_source",
+      "effect_data_status": "pending_detailed_import",
+      "aliases": [],
+      "tiers": [],
+      "attribution": [
+        "Archero 2 Wiki and Guides — Game Vault community wiki"
+      ],
+      "source_revision": {
+        "game-vault": "1848"
+      }
+    },
+    {
+      "canonical_name": "Sword Strike Split",
+      "slug": "sword-strike-split",
+      "category": "Etched",
+      "concise_description": null,
+      "active": true,
+      "introduced_in_version": null,
+      "deprecated_in_version": null,
+      "verification_status": "single_source",
+      "effect_data_status": "pending_detailed_import",
+      "aliases": [],
+      "tiers": [],
+      "attribution": [
+        "Archero 2 Wiki and Guides — Game Vault community wiki"
+      ],
+      "source_revision": {
+        "game-vault": "1848"
+      }
+    }
+  ]
 }
