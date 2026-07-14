@@ -14,7 +14,7 @@
     <aside class="sidebar offcanvas-lg offcanvas-start" tabindex="-1" id="sidebar">
       <div class="offcanvas-header border-bottom border-secondary-subtle">
         <a class="brand text-decoration-none" href="/"><span class="brand-mark"><i class="bi bi-bullseye"></i></span><span>{{ app_name }}</span></a>
-        <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#sidebar"></button>
+        <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#sidebar" aria-label="Close navigation"></button>
       </div>
       <div class="offcanvas-body d-flex flex-column p-3">
         <div class="small text-uppercase text-secondary fw-semibold mb-2 px-2">Armory</div>
@@ -31,7 +31,7 @@
     </aside>
     <main class="content">
       <header class="topbar d-flex align-items-center justify-content-between">
-        <button class="btn btn-outline-secondary d-lg-none" data-bs-toggle="offcanvas" data-bs-target="#sidebar"><i class="bi bi-list"></i></button>
+        <button class="btn btn-outline-secondary d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#sidebar" aria-controls="sidebar" aria-label="Open navigation"><i class="bi bi-list" aria-hidden="true"></i></button>
         <div><div class="text-secondary small">Welcome back, Archer</div><h1 class="h4 mb-0">{% block page_title %}Dashboard{% endblock %}</h1></div>
         <div class="avatar">A</div>
       </header>
