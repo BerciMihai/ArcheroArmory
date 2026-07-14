@@ -1,8 +1,0 @@
-{% extends "base.html" %}
-{% block title %}{{ category|title }} · {{ app_name }}{% endblock %}
-{% block page_title %}{{ category|title }}{% endblock %}
-{% block content %}
-<div class="d-flex flex-column flex-md-row justify-content-between gap-3 mb-4"><div><span class="eyebrow">COLLECTION</span><h2 class="h4 mb-0">Manage {{ category }}</h2></div><button class="btn btn-accent align-self-start"><i class="bi bi-plus-lg me-2"></i>Add item</button></div>
-<div class="panel"><div class="input-group search-box mb-4"><span class="input-group-text"><i class="bi bi-search"></i></span><input class="form-control" type="search" name="q" value="{{ q }}" placeholder="Search by name or rarity..." hx-get="/{{ category }}" hx-trigger="input changed delay:300ms, search" hx-target="#collection-results" hx-push-url="true"></div><div id="collection-results">{% include "partials/collection_table.html" %}</div></div>
-{% endblock %}
-

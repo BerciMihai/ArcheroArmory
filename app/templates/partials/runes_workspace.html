@@ -1,0 +1,14 @@
+{% if flash %}<div class="alert alert-success" role="status">{{ flash }}</div>{% endif %}
+<div class="d-flex justify-content-between align-items-center mb-4"><div><span class="eyebrow">ARCHERO 2 INVENTORY</span><h2 class="h4 mb-0">Runes</h2></div><button class="btn btn-accent" hx-get="/runes/new" hx-target="#rune-editor" type="button" aria-label="Add rune"><i class="bi bi-plus-lg me-2"></i>Add rune</button></div>
+<div id="rune-editor" class="mb-4"></div>
+<div class="panel">
+  <div class="category-tabs mb-3" role="group" aria-label="Rune category filters"><button type="button" class="btn btn-sm btn-outline-light" hx-get="/runes/list" hx-target="#rune-results">All</button>{% for category in categories %}<button type="button" class="btn btn-sm btn-outline-light" hx-get="/runes/list?category={{ category|urlencode }}" hx-target="#rune-results">{{ category }}</button>{% endfor %}</div>
+  <form class="row g-2 mb-3" hx-get="/runes/list" hx-target="#rune-results" hx-trigger="input changed delay:300ms, change" aria-label="Filter runes">
+    <div class="col-md-4"><label class="visually-hidden" for="rune-search">Search runes</label><input id="rune-search" class="form-control" type="search" name="q" placeholder="Search name or effect"></div>
+    <div class="col-md-2"><label class="visually-hidden" for="rune-rarity">Rarity</label><select id="rune-rarity" class="form-select" name="rarity"><option value="">All rarities</option>{% for rarity in rarities %}<option>{{ rarity }}</option>{% endfor %}</select></div>
+    <div class="col-md-2"><label class="visually-hidden" for="rune-equipped">Equipped</label><select id="rune-equipped" class="form-select" name="equipped"><option value="">All equipment states</option><option value="yes">Equipped only</option></select></div>
+    <div class="col-md-2"><label class="visually-hidden" for="rune-verified">Verification</label><select id="rune-verified" class="form-select" name="verified"><option value="">All verification states</option><option value="yes">Verified</option><option value="no">Unverified</option></select></div>
+    <div class="col-md-2"><label class="visually-hidden" for="rune-sort">Sort runes</label><select id="rune-sort" class="form-select" name="sort"><option value="category">Category</option><option value="rarity">Rarity</option><option value="enhancement">Enhancement level</option><option value="name">Name</option></select></div>
+  </form>
+  <div id="rune-results">{% include "partials/rune_results.html" %}</div>
+</div>

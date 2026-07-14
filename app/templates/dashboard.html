@@ -2,18 +2,21 @@
 {% block page_title %}Dashboard{% endblock %}
 {% block content %}
 <section class="hero-banner mb-4">
-  <div><span class="eyebrow">CURRENT LOADOUT</span><h2 class="display-6 fw-bold mt-2">Ready for the next chapter?</h2><p class="text-secondary mb-0">Track every upgrade and perfect your strongest build.</p></div>
-  {% if active_hero %}<div class="active-hero"><span>Active hero</span><strong>{{ active_hero.name }}</strong><small>Level {{ active_hero.level }} · {{ active_hero.rarity }}</small></div>{% endif %}
+  <div><span class="eyebrow">ARCHERO 2 ACCOUNT</span><h2 class="display-6 fw-bold mt-2">Your real inventory, locally managed.</h2><p class="text-secondary mb-0">Only confirmed account data is shown. Nothing is written automatically at startup.</p></div>
+  <div class="active-hero"><span>Active hero</span><strong>{{ active_hero.name if active_hero else 'Not selected' }}</strong>{% if active_hero %}<small>{% if active_hero.level %}Level {{ active_hero.level }}{% else %}Details not recorded{% endif %}</small>{% endif %}</div>
 </section>
 <div class="row g-3 mb-4">
-  {% set cards = [('heroes','Heroes','bi-person-badge','purple'),('equipment','Equipment','bi-shield-shaded','orange'),('runes','Runes','bi-gem','blue'),('relics','Relics','bi-trophy','gold'),('pets','Pets','bi-stars','green'),('builds','Builds','bi-tools','pink')] %}
-  {% for key, label, icon, color in cards %}
-  <div class="col-6 col-xl-2"><a href="/{{ '' if key == 'dashboard' else key }}" class="metric-card text-decoration-none"><span class="metric-icon {{ color }}"><i class="bi {{ icon }}"></i></span><span class="metric-value">{{ counts[key] }}</span><span class="metric-label">{{ label }}</span></a></div>
-  {% endfor %}
+  {% set cards = [
+    ('runes','Owned runes','bi-gem','blue',metrics.runes),
+    ('runes','Verified runes','bi-patch-check','green',metrics.verified_runes),
+    ('runes','Equipped runes','bi-pin-angle','purple',metrics.equipped_runes),
+    ('equipment','Equipment','bi-shield-shaded','orange',metrics.equipment),
+    ('builds','Saved builds','bi-tools','pink',metrics.builds)
+  ] %}
+  {% for key, label, icon, color, value in cards %}<div class="col-6 col-xl"><a href="/{{ key }}" class="metric-card text-decoration-none"><span class="metric-icon {{ color }}"><i class="bi {{ icon }}"></i></span><span class="metric-value">{{ value }}</span><span class="metric-label">{{ label }}</span></a></div>{% endfor %}
 </div>
 <div class="row g-4">
-  <div class="col-xl-8"><div class="panel"><div class="panel-header"><div><span class="eyebrow">PROGRESS</span><h3 class="h5 mb-0">Armory readiness</h3></div><span class="badge rounded-pill text-bg-success">On track</span></div><div class="row g-4 mt-1"><div class="col-md-4"><div class="progress-ring" style="--value:82"><span>82%</span></div><p class="text-center text-secondary mt-2 mb-0">Hero potential</p></div><div class="col-md-8"><div class="progress-item"><span>Equipment refinement</span><strong>74%</strong></div><div class="progress" role="progressbar"><div class="progress-bar bg-warning" style="width:74%"></div></div><div class="progress-item mt-4"><span>Rune synergy</span><strong>66%</strong></div><div class="progress"><div class="progress-bar bg-info" style="width:66%"></div></div><div class="progress-item mt-4"><span>Relic collection</span><strong>58%</strong></div><div class="progress"><div class="progress-bar bg-primary" style="width:58%"></div></div></div></div></div></div>
-  <div class="col-xl-4"><div class="panel h-100"><div class="panel-header"><div><span class="eyebrow">RECENT</span><h3 class="h5 mb-0">Builds</h3></div><a href="/builds" class="small text-decoration-none">View all</a></div><div class="vstack gap-2 mt-3">{% for build in recent_builds %}<div class="build-row"><span class="build-glyph"><i class="bi bi-lightning-charge-fill"></i></span><div class="flex-grow-1"><strong>{{ build.name }}</strong><small>{{ build.hero.name }} · {{ build.purpose }}</small></div><i class="bi bi-chevron-right text-secondary"></i></div>{% else %}<p class="text-secondary">No builds yet.</p>{% endfor %}</div></div></div>
+  <div class="col-xl-7"><div class="panel h-100"><div class="panel-header"><div><span class="eyebrow">ACCOUNT QUALITY</span><h3 class="h5 mb-0">Verified inventory</h3></div></div><p class="text-secondary mt-3 mb-0">Verification is item-specific. Mark a rune or equipment record as verified only after checking it in-game.</p><div class="d-flex gap-4 mt-4"><div><strong class="display-6">{{ metrics.verified_runes }}</strong><small class="d-block text-secondary">verified rune records</small></div><div><strong class="display-6">{{ metrics.runes - metrics.verified_runes }}</strong><small class="d-block text-secondary">awaiting verification</small></div></div></div></div>
+  <div class="col-xl-5"><div class="panel h-100"><div class="panel-header"><div><span class="eyebrow">SAVED</span><h3 class="h5 mb-0">Builds</h3></div><a href="/builds" class="small text-decoration-none">Manage</a></div><div class="vstack gap-2 mt-3">{% for build in recent_builds %}<div class="build-row"><span class="build-glyph"><i class="bi bi-lightning-charge-fill"></i></span><div class="flex-grow-1"><strong>{{ build.name }}</strong><small>{{ build.hero.name }} · {{ build.purpose }}</small></div></div>{% else %}<div class="empty-state compact">No saved builds yet.</div>{% endfor %}</div></div></div>
 </div>
 {% endblock %}
-

@@ -1,0 +1,1 @@
+{% if error %}<div class="alert alert-danger mb-0" role="alert">Snapshot was not written: {{ error }}</div>{% else %}<div class="alert alert-{{ 'success' if changed else 'secondary' }} mb-0" role="status">{{ 'Snapshot exported to' if changed else 'Snapshot already matches account data at' }} <code>{{ snapshot_path }}</code>.</div>{% endif %}
