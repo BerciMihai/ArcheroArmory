@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en" data-bs-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ app_name }}{% endblock %}</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.7/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="{{ url_for('static', path='/css/app.css') }}" rel="stylesheet">
+  <script src="https://unpkg.com/htmx.org@2.0.6" defer></script>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar offcanvas-lg offcanvas-start" tabindex="-1" id="sidebar">
+      <div class="offcanvas-header border-bottom border-secondary-subtle">
+        <a class="brand text-decoration-none" href="/"><span class="brand-mark"><i class="bi bi-bullseye"></i></span><span>{{ app_name }}</span></a>
+        <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#sidebar"></button>
+      </div>
+      <div class="offcanvas-body d-flex flex-column p-3">
+        <div class="small text-uppercase text-secondary fw-semibold mb-2 px-2">Armory</div>
+        <nav class="nav nav-pills flex-column gap-1">
+          {% for key, label, icon, href in navigation %}
+          <a class="nav-link {% if active == key %}active{% endif %}" href="{{ href }}"><i class="bi {{ icon }}"></i><span>{{ label }}</span></a>
+          {% endfor %}
+        </nav>
+        <div class="sidebar-status mt-auto">
+          <div class="d-flex align-items-center gap-2"><span class="status-dot"></span><span>Armory online</span></div>
+          <small class="text-secondary">Local workspace</small>
+        </div>
+      </div>
+    </aside>
+    <main class="content">
+      <header class="topbar d-flex align-items-center justify-content-between">
+        <button class="btn btn-outline-secondary d-lg-none" data-bs-toggle="offcanvas" data-bs-target="#sidebar"><i class="bi bi-list"></i></button>
+        <div><div class="text-secondary small">Welcome back, Archer</div><h1 class="h4 mb-0">{% block page_title %}Dashboard{% endblock %}</h1></div>
+        <div class="avatar">A</div>
+      </header>
+      <div class="container-fluid p-3 p-md-4 p-xl-5">{% block content %}{% endblock %}</div>
+    </main>
+  </div>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.7/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
+

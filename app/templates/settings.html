@@ -1,0 +1,5 @@
+{% extends "base.html" %}
+{% block title %}Settings · {{ app_name }}{% endblock %}
+{% block page_title %}Settings{% endblock %}
+{% block content %}<div class="row"><div class="col-xl-8"><div class="panel"><span class="eyebrow">APPLICATION</span><h2 class="h4 mb-4">Local configuration</h2><div class="mb-3"><label class="form-label">Application name</label><input class="form-control" value="{{ app_name }}" disabled></div><div class="mb-3"><label class="form-label">Database</label><input class="form-control" value="{{ database_url }}" disabled></div><div><label class="form-label">Port</label><input class="form-control" value="{{ port }}" disabled></div><p class="small text-secondary mt-4 mb-0">Configuration values are loaded from environment variables. See <code>.env.example</code>.</p></div></div></div>{% endblock %}
+

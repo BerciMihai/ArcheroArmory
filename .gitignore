@@ -1,0 +1,63 @@
+# Environment and local configuration
+.env
+.env.*
+!.env.example
+.venv/
+venv/
+env/
+
+# Python caches and tooling
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.tox/
+.nox/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+
+# Local databases and application data
+*.db
+*.sqlite
+*.sqlite3
+database/
+backups/
+logs/
+imports/
+*.log
+
+# Build and package artifacts
+build/
+dist/
+site/
+*.egg-info/
+.eggs/
+wheels/
+pip-wheel-metadata/
+
+# IDE and editor settings
+.idea/
+.vscode/
+.agents/
+.codex/
+*.swp
+*.swo
+*~
+
+# Temporary files
+tmp/
+temp/
+*.tmp
+*.temp
+*.bak
+*.orig
+*.cache
+
+# Operating system files
+.DS_Store
+Thumbs.db
+Desktop.ini
