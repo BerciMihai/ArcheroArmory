@@ -61,11 +61,12 @@ class RuneDefinitionInput(FormModel):
     canonical_name: str = Field(min_length=1, max_length=120)
     slug: str = Field(pattern=r"^[a-z0-9]+(?:-[a-z0-9]+)*$", max_length=160)
     category: Literal["Enhancement", "Ability", "Blessing", "Etched"]
-    description: str | None = None
+    concise_description: str | None = None
     icon_key: str | None = Field(default=None, max_length=100)
     active: bool = True
     introduced_in_version: str | None = Field(default=None, max_length=50)
     deprecated_in_version: str | None = Field(default=None, max_length=50)
+    verification_status: Literal["unverified", "single_source", "corroborated", "in_game_verified"] = "unverified"
 
 
 class ImportCandidateReviewInput(FormModel):

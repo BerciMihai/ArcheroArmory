@@ -21,7 +21,7 @@ def test_alembic_upgrade_on_clean_database(tmp_path):
     with sqlite3.connect(database) as connection:
         assert connection.execute("SELECT name FROM heroes").fetchall() == [("Thor",)]
         assert connection.execute("SELECT display_name FROM account_profiles").fetchall() == [("Local Account",)]
-        assert connection.execute("SELECT version_num FROM alembic_version").fetchone()[0] == "20260714_0003"
+        assert connection.execute("SELECT version_num FROM alembic_version").fetchone()[0] == "20260714_0004"
 
 
 def test_existing_rune_and_build_association_migration_round_trip(tmp_path):
@@ -48,4 +48,4 @@ def test_existing_rune_and_build_association_migration_round_trip(tmp_path):
     run_alembic(database, "upgrade", "head")
     with sqlite3.connect(database) as connection:
         assert connection.execute("SELECT COUNT(*) FROM account_runes").fetchone()[0] == 1
-        assert connection.execute("SELECT version_num FROM alembic_version").fetchone()[0] == "20260714_0003"
+        assert connection.execute("SELECT version_num FROM alembic_version").fetchone()[0] == "20260714_0004"

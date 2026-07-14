@@ -1,5 +1,6 @@
 from pathlib import Path
 from datetime import UTC, datetime
+import json
 from urllib.parse import urlparse
 
 from fastapi import Depends, FastAPI, HTTPException, Request
@@ -10,6 +11,9 @@ from pydantic import ValidationError
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session, joinedload
 
+from app.catalog.adapters import AdapterConfigurationError, load_registered_source
+from app.catalog.service import resolve_conflict, synchronize_catalog
+from app.catalog_sources import CatalogValidationError
 from app.config import settings
 from app.database import get_db
 from app.models import (
@@ -20,6 +24,9 @@ from app.models import (
     BuildPet,
     BuildRelic,
     BuildRune,
+    CatalogConflict,
+    CatalogSource,
+    CatalogSourceRecord,
     Equipment,
     Hero,
     ImportCandidate,
@@ -28,6 +35,8 @@ from app.models import (
     Relic,
     RuneDefinition,
     RuneTier,
+    CATALOG_CONFLICT_RESOLUTIONS,
+    CATALOG_VERIFICATION_STATUSES,
     RUNE_CATEGORIES,
 )
 from app.snapshot import DEFAULT_SNAPSHOT_PATH, SnapshotValidationError, write_snapshot
@@ -44,6 +53,8 @@ NAVIGATION = [
     ("heroes", "Heroes", "bi-person-badge", "/heroes"),
     ("equipment", "Equipment", "bi-shield-shaded", "/equipment"),
     ("catalog", "Rune Catalog", "bi-journal-richtext", "/rune-catalog"),
+    ("catalog_sources", "Catalog Sources", "bi-database-gear", "/catalog-sources"),
+    ("catalog_conflicts", "Catalog Conflicts", "bi-exclamation-diamond", "/catalog-conflicts"),
     ("runes", "My Runes", "bi-gem", "/runes"),
     ("relics", "Relics", "bi-trophy", "/relics"),
     ("pets", "Pets", "bi-stars", "/pets"),
@@ -287,31 +298,41 @@ def rune_delete(rune_id: int, request: Request, db: Session = Depends(get_db)):
     return rune_workspace(request, db, flash="Inventory rune deleted. The catalog definition was preserved.")
 
 
-def catalog_query(category: str, q: str, rarity: str, active: str):
-    statement = select(RuneDefinition).options(joinedload(RuneDefinition.tiers))
+def catalog_query(category: str, q: str, rarity: str, active: str, verification: str = "", source: str = ""):
+    statement = select(RuneDefinition).options(
+        joinedload(RuneDefinition.tiers),
+        joinedload(RuneDefinition.aliases),
+        joinedload(RuneDefinition.source_records).joinedload(CatalogSourceRecord.catalog_source),
+        joinedload(RuneDefinition.conflicts),
+    )
     if rarity:
         statement = statement.join(RuneDefinition.tiers).where(RuneTier.rarity == rarity)
     if category in RUNE_CATEGORIES:
         statement = statement.where(RuneDefinition.category == category)
     if q.strip():
-        statement = statement.where(or_(RuneDefinition.canonical_name.ilike(f"%{q.strip()}%"), RuneDefinition.description.ilike(f"%{q.strip()}%")))
+        statement = statement.where(or_(RuneDefinition.canonical_name.ilike(f"%{q.strip()}%"), RuneDefinition.concise_description.ilike(f"%{q.strip()}%")))
     if active == "yes":
         statement = statement.where(RuneDefinition.active.is_(True))
     elif active == "no":
         statement = statement.where(RuneDefinition.active.is_(False))
+    if verification in CATALOG_VERIFICATION_STATUSES:
+        statement = statement.where(RuneDefinition.verification_status == verification)
+    if source:
+        statement = statement.join(RuneDefinition.source_records).join(CatalogSourceRecord.catalog_source).where(CatalogSource.slug == source)
     return statement.order_by(RuneDefinition.category, RuneDefinition.canonical_name)
 
 
 @app.get("/rune-catalog", response_class=HTMLResponse)
-def catalog_page(request: Request, category: str = "", q: str = "", rarity: str = "", active: str = "", effects: str = "show", db: Session = Depends(get_db)):
-    definitions = db.scalars(catalog_query(category, q, rarity, active)).unique().all()
+def catalog_page(request: Request, category: str = "", q: str = "", rarity: str = "", active: str = "", verification: str = "", source: str = "", effects: str = "show", db: Session = Depends(get_db)):
+    definitions = db.scalars(catalog_query(category, q, rarity, active, verification, source)).unique().all()
     rarities = db.scalars(select(RuneTier.rarity).distinct().order_by(RuneTier.rarity)).all()
-    return render(request, "catalog.html", "catalog", definitions=definitions, categories=RUNE_CATEGORIES, rarities=rarities, show_effects=effects != "hide", catalog_admin=settings.catalog_admin_enabled)
+    sources = db.scalars(select(CatalogSource).order_by(CatalogSource.priority, CatalogSource.name)).all()
+    return render(request, "catalog.html", "catalog", definitions=definitions, categories=RUNE_CATEGORIES, rarities=rarities, verification_statuses=CATALOG_VERIFICATION_STATUSES, sources=sources, show_effects=effects != "hide", catalog_admin=settings.catalog_admin_enabled)
 
 
 @app.get("/rune-catalog/list", response_class=HTMLResponse)
-def catalog_list(request: Request, category: str = "", q: str = "", rarity: str = "", active: str = "", effects: str = "show", db: Session = Depends(get_db)):
-    definitions = db.scalars(catalog_query(category, q, rarity, active)).unique().all()
+def catalog_list(request: Request, category: str = "", q: str = "", rarity: str = "", active: str = "", verification: str = "", source: str = "", effects: str = "show", db: Session = Depends(get_db)):
+    definitions = db.scalars(catalog_query(category, q, rarity, active, verification, source)).unique().all()
     return render(request, "partials/catalog_results.html", "catalog", definitions=definitions, show_effects=effects != "hide", catalog_admin=settings.catalog_admin_enabled)
 
 
@@ -351,10 +372,10 @@ async def catalog_add_inventory(definition_id: int, request: Request, db: Sessio
 def catalog_edit_form(definition_id: int, request: Request, db: Session = Depends(get_db)):
     if not settings.catalog_admin_enabled:
         raise HTTPException(status_code=403, detail="Catalog administration is disabled.")
-    definition = db.get(RuneDefinition, definition_id)
+    definition = db.scalar(select(RuneDefinition).options(joinedload(RuneDefinition.tiers)).where(RuneDefinition.id == definition_id))
     if not definition:
         raise HTTPException(status_code=404)
-    return render(request, "partials/catalog_edit_form.html", "catalog", definition=definition, values={}, errors={}, categories=RUNE_CATEGORIES)
+    return render(request, "partials/catalog_edit_form.html", "catalog", definition=definition, values={}, errors={}, categories=RUNE_CATEGORIES, verification_statuses=CATALOG_VERIFICATION_STATUSES)
 
 
 @app.put("/rune-catalog/{definition_id}", response_class=HTMLResponse)
@@ -362,23 +383,151 @@ async def catalog_edit(definition_id: int, request: Request, db: Session = Depen
     same_origin_write(request)
     if not settings.catalog_admin_enabled:
         raise HTTPException(status_code=403, detail="Catalog administration is disabled.")
-    definition = db.get(RuneDefinition, definition_id)
+    definition = db.scalar(select(RuneDefinition).options(joinedload(RuneDefinition.tiers)).where(RuneDefinition.id == definition_id))
     if not definition:
         raise HTTPException(status_code=404)
     form = await request.form()
-    raw = {key: form.get(key) for key in ("canonical_name", "slug", "category", "description", "icon_key", "introduced_in_version", "deprecated_in_version")}
+    raw = {key: form.get(key) for key in ("canonical_name", "slug", "category", "concise_description", "icon_key", "introduced_in_version", "deprecated_in_version", "verification_status")}
     raw["active"] = form.get("active") == "on"
     try:
         values = RuneDefinitionInput.model_validate(raw)
     except ValidationError as exc:
-        return render(request, "partials/catalog_edit_form.html", "catalog", status_code=422, definition=definition, values=raw, errors=validation_errors(exc), categories=RUNE_CATEGORIES)
+        return render(request, "partials/catalog_edit_form.html", "catalog", status_code=422, definition=definition, values=raw, errors=validation_errors(exc), categories=RUNE_CATEGORIES, verification_statuses=CATALOG_VERIFICATION_STATUSES)
     conflict = db.scalar(select(RuneDefinition).where(or_(RuneDefinition.slug == values.slug, (RuneDefinition.category == values.category) & (RuneDefinition.canonical_name == values.canonical_name)), RuneDefinition.id != definition.id))
     if conflict:
-        return render(request, "partials/catalog_edit_form.html", "catalog", status_code=422, definition=definition, values=raw, errors={"slug": "Slug or category/name already exists."}, categories=RUNE_CATEGORIES)
+        return render(request, "partials/catalog_edit_form.html", "catalog", status_code=422, definition=definition, values=raw, errors={"slug": "Slug or category/name already exists."}, categories=RUNE_CATEGORIES, verification_statuses=CATALOG_VERIFICATION_STATUSES)
     for key, value in values.model_dump().items():
         setattr(definition, key, value)
+    structured_errors: dict[str, str] = {}
+    for tier in definition.tiers:
+        tier.effect_text = form.get(f"tier_effect_{tier.id}") or None
+        structured = form.get(f"tier_structured_{tier.id}") or None
+        if structured:
+            try:
+                tier.structured_effect_json = json.dumps(json.loads(structured), ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+            except json.JSONDecodeError:
+                structured_errors[f"tier_{tier.id}"] = f"{tier.rarity} structured effect must be valid JSON."
+        else:
+            tier.structured_effect_json = None
+    if structured_errors:
+        db.rollback()
+        return render(request, "partials/catalog_edit_form.html", "catalog", status_code=422, definition=definition, values=raw, errors=structured_errors, categories=RUNE_CATEGORIES, verification_statuses=CATALOG_VERIFICATION_STATUSES)
     db.commit()
-    return render(request, "partials/catalog_edit_form.html", "catalog", definition=definition, values={}, errors={}, categories=RUNE_CATEGORIES, success="Catalog definition updated.")
+    return render(request, "partials/catalog_edit_form.html", "catalog", definition=definition, values={}, errors={}, categories=RUNE_CATEGORIES, verification_statuses=CATALOG_VERIFICATION_STATUSES, success="Catalog definition updated.")
+
+
+def source_rows(db: Session):
+    sources = db.scalars(select(CatalogSource).order_by(CatalogSource.priority, CatalogSource.name)).all()
+    rows = []
+    for source in sources:
+        record_count = db.scalar(
+            select(func.count(CatalogSourceRecord.id)).where(CatalogSourceRecord.catalog_source_id == source.id)
+        ) or 0
+        conflict_count = db.scalar(
+            select(func.count(CatalogConflict.id))
+            .join(CatalogConflict.incoming_source_record)
+            .where(CatalogSourceRecord.catalog_source_id == source.id, CatalogConflict.status == "open")
+        ) or 0
+        rows.append({"source": source, "record_count": record_count, "conflict_count": conflict_count})
+    return rows
+
+
+@app.get("/catalog-sources", response_class=HTMLResponse)
+def catalog_sources_page(request: Request, db: Session = Depends(get_db)):
+    return render(request, "catalog_sources.html", "catalog_sources", rows=source_rows(db), report=None)
+
+
+@app.post("/catalog-sources/{source_id}/sync", response_class=HTMLResponse)
+async def catalog_source_sync(source_id: int, request: Request, db: Session = Depends(get_db)):
+    same_origin_write(request)
+    source = db.get(CatalogSource, source_id)
+    if not source:
+        raise HTTPException(status_code=404)
+    form = await request.form()
+    mode = form.get("mode")
+    if mode not in ("dry-run", "apply"):
+        raise HTTPException(status_code=422, detail="Choose dry-run or apply explicitly.")
+    if not source.enabled:
+        return render(request, "partials/catalog_sources_workspace.html", "catalog_sources", status_code=422, rows=source_rows(db), report=None, error="This source is disabled.")
+    try:
+        payload = load_registered_source(source)
+        report = synchronize_catalog(db, payload, dry_run=mode != "apply")
+    except (AdapterConfigurationError, CatalogValidationError) as exc:
+        return render(request, "partials/catalog_sources_workspace.html", "catalog_sources", status_code=422, rows=source_rows(db), report=None, error=str(exc))
+    return render(request, "partials/catalog_sources_workspace.html", "catalog_sources", rows=source_rows(db), report=report, mode=mode, source_name=source.name)
+
+
+@app.post("/catalog-sources/{source_id}/enabled", response_class=HTMLResponse)
+async def catalog_source_enabled(source_id: int, request: Request, db: Session = Depends(get_db)):
+    same_origin_write(request)
+    source = db.get(CatalogSource, source_id)
+    if not source:
+        raise HTTPException(status_code=404)
+    form = await request.form()
+    requested = form.get("enabled")
+    if requested not in ("true", "false"):
+        raise HTTPException(status_code=422, detail="enabled must be true or false")
+    source.enabled = requested == "true"
+    db.commit()
+    return render(request, "partials/catalog_sources_workspace.html", "catalog_sources", rows=source_rows(db), report=None, flash=f"{source.name} {'enabled' if source.enabled else 'disabled'}.")
+
+
+@app.get("/catalog-import-review", response_class=HTMLResponse)
+def catalog_import_review_page(request: Request, db: Session = Depends(get_db)):
+    records = db.scalars(
+        select(CatalogSourceRecord)
+        .options(joinedload(CatalogSourceRecord.catalog_source), joinedload(CatalogSourceRecord.rune_definition))
+        .order_by(CatalogSourceRecord.last_seen_at.desc())
+        .limit(200)
+    ).all()
+    conflicts = db.scalars(
+        select(CatalogConflict)
+        .options(joinedload(CatalogConflict.incoming_source_record).joinedload(CatalogSourceRecord.catalog_source))
+        .where(CatalogConflict.status == "open")
+        .order_by(CatalogConflict.created_at.desc())
+    ).all()
+    return render(request, "catalog_import_review.html", "catalog_sources", records=records, conflicts=conflicts)
+
+
+@app.get("/catalog-conflicts", response_class=HTMLResponse)
+def catalog_conflicts_page(request: Request, status: str = "open", db: Session = Depends(get_db)):
+    statement = select(CatalogConflict).options(
+        joinedload(CatalogConflict.rune_definition),
+        joinedload(CatalogConflict.rune_tier),
+        joinedload(CatalogConflict.incoming_source_record).joinedload(CatalogSourceRecord.catalog_source),
+    )
+    if status in ("open", "resolved", "ignored"):
+        statement = statement.where(CatalogConflict.status == status)
+    conflicts = db.scalars(statement.order_by(CatalogConflict.created_at.desc())).all()
+    return render(request, "catalog_conflicts.html", "catalog_conflicts", conflicts=conflicts, selected_status=status, resolutions=CATALOG_CONFLICT_RESOLUTIONS)
+
+
+@app.post("/catalog-conflicts/{conflict_id}/resolve", response_class=HTMLResponse)
+async def catalog_conflict_resolve(conflict_id: int, request: Request, db: Session = Depends(get_db)):
+    same_origin_write(request)
+    conflict = db.scalar(
+        select(CatalogConflict)
+        .options(joinedload(CatalogConflict.rune_definition), joinedload(CatalogConflict.rune_tier))
+        .where(CatalogConflict.id == conflict_id)
+    )
+    if not conflict:
+        raise HTTPException(status_code=404)
+    form = await request.form()
+    resolution = str(form.get("resolution") or "")
+    if resolution not in CATALOG_CONFLICT_RESOLUTIONS:
+        raise HTTPException(status_code=422, detail="Invalid conflict resolution.")
+    resolve_conflict(db, conflict, resolution)
+    remaining = db.scalars(
+        select(CatalogConflict)
+        .options(
+            joinedload(CatalogConflict.rune_definition),
+            joinedload(CatalogConflict.rune_tier),
+            joinedload(CatalogConflict.incoming_source_record).joinedload(CatalogSourceRecord.catalog_source),
+        )
+        .where(CatalogConflict.status == "open")
+        .order_by(CatalogConflict.created_at.desc())
+    ).all()
+    return render(request, "partials/catalog_conflict_list.html", "catalog_conflicts", conflicts=remaining, selected_status="open", resolutions=CATALOG_CONFLICT_RESOLUTIONS, flash="Conflict resolved.")
 
 
 @app.get("/equipment", response_class=HTMLResponse)

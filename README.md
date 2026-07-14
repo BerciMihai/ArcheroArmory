@@ -12,7 +12,9 @@ Implemented:
 - global `RuneDefinition` and rarity-specific `RuneTier` catalog records;
 - account-owned `AccountRune` records that reference stable catalog definitions;
 - normalized, version-controlled catalog data in `catalog/runes.json`;
-- idempotent local JSON catalog import with additions, changes, conflicts, dry-run, attribution, and synchronization metadata;
+- idempotent source synchronization with content hashes, provenance, dry-run/apply modes, aliases, attribution, and conflict review;
+- `CatalogSource`, `CatalogSourceRecord`, and `CatalogConflict` administration pages;
+- verification states (`single_source`, `corroborated`, and reserved `in_game_verified`);
 - separate Rune Catalog and My Runes interfaces;
 - catalog administration restricted by the local `CATALOG_ADMIN` setting;
 - import sessions, review candidates, corrections, acceptance/rejection, and idempotent application to My Runes;
@@ -38,7 +40,7 @@ Deferred:
 - CSRF tokens (write routes already share a same-origin validation gate);
 - locally bundled frontend assets;
 - screenshot/video decoding and OCR candidate generation;
-- website-specific catalog scraping until source URLs and usage rules are explicitly confirmed;
+- website-specific production adapters until exact URLs, robots policy, terms, license, attribution, API/feed, and rate limits are reviewed;
 - AI recommendations and DPS simulation.
 
 ## Architecture
@@ -71,8 +73,9 @@ app/validation.py           form validation models
 app/snapshot.py             deterministic export/import logic
 app/export_snapshot.py      export CLI
 app/import_snapshot.py      validated import CLI
-app/catalog_sources/        source-neutral catalog adapter interface
-app/catalog/                catalog import/export/validation services and CLIs
+app/catalog_sources/        strict source-neutral adapter interface and local JSON adapter
+app/catalog/                sync, provenance, conflict, export, snapshot, and CLI services
+docs/catalog-*.md           adapter, data model, and conflict runbooks
 app/templates/              pages and reusable HTMX partials
 alembic/versions/           immutable migration history
 tests/                      isolated tests with temporary SQLite files
@@ -123,9 +126,12 @@ DATABASE_URL=sqlite:///./archero_armory.db
 HOST=0.0.0.0
 PORT=8092
 CATALOG_ADMIN=false
+COMMIT_CATALOG_SOURCE_SNAPSHOTS=false
 ```
 
 `CATALOG_ADMIN=false` hides catalog editing and makes catalog administration routes return HTTP 403. Enable it only for deliberate local catalog maintenance. Adding a catalog rune to My Runes remains available without administration mode.
+
+`COMMIT_CATALOG_SOURCE_SNAPSHOTS=false` documents the default policy; raw source snapshots are also ignored by Git unless an approved source's license is reviewed and the ignore rule is deliberately changed.
 
 `.env`, virtual environments, SQLite databases, backups, logs, imports, and editor settings are ignored by Git. Never put secrets in `.env.example`.
 
@@ -247,6 +253,22 @@ The catalog and account inventory are intentionally different:
 - **Import Candidates** are untrusted observations awaiting review. They do not enter inventory until matched, corrected, accepted, and explicitly applied.
 - **Saved Builds** reference owned `AccountRune` rows, never global definitions directly.
 
+Supported source types in the registry are `official`, `fan_database`, `wiki`, `community`, and `manual_json`. Only `manual_json` has an enabled adapter today. No source URL has been approved, so there is intentionally no website-specific production adapter and no HTML scraper.
+
+List configured sources:
+
+```powershell
+python -m app.catalog.sources list
+```
+
+External source synchronization is always dry-run unless `--apply` is explicit:
+
+```powershell
+python -m app.catalog.sync --source <source-slug> --dry-run
+python -m app.catalog.sync --source <source-slug> --apply
+python -m app.catalog.sync --all --dry-run
+```
+
 Validate the committed normalized catalog:
 
 ```powershell
@@ -259,7 +281,7 @@ Preview an import without changing SQLite or the committed catalog:
 python -m app.catalog.import_json .\path\to\catalog.json --dry-run
 ```
 
-Apply an idempotent import:
+Apply an idempotent manual import:
 
 ```powershell
 python -m app.catalog.import_json .\path\to\catalog.json
@@ -271,7 +293,13 @@ Export the current database catalog deterministically:
 python -m app.catalog.export_json
 ```
 
-Imports report additions, changes, and conflicts, never delete definitions implicitly, and preserve the previous synchronization timestamp when semantic content is unchanged. No website-specific scraper is included; add a source adapter only after its URL, license or terms, robots policy, and permitted usage are confirmed.
+Sync reports added, changed, unchanged, conflicted, and invalid counts. Missing records are marked no longer observed; definitions and tiers are never deleted implicitly. Source priority controls ordering but never suppresses a disagreement. Two matching independent sources produce `corroborated`; one produces `single_source`.
+
+The **Catalog Sources** page provides POST-only dry-run, explicit apply, enable, and disable controls. **Catalog Import Review** shows source records and attribution. **Catalog Conflicts** requires an explicit keep, accept, alias, manual, or deferred resolution. A questionable source can also be disabled from PowerShell with `python -m app.catalog.sources disable <source-slug>` and re-enabled with the corresponding `enable` command.
+
+All approved adapters must use structured APIs/feeds where available, a descriptive User-Agent, conservative rate limiting, minimal snapshots, fixture-only network tests, and concise factual text. Never bypass authentication or anti-bot controls and never republish third-party images without permission. See [catalog source adapters](docs/catalog-source-adapters.md), [catalog data model](docs/catalog-data-model.md), and [conflict resolution](docs/catalog-conflict-resolution.md).
+
+Raw snapshots live under `catalog/source_snapshots/<source-slug>/` and are ignored by Git by default. `COMMIT_CATALOG_SOURCE_SNAPSHOTS=false` records this default. To recover from a bad sync, disable the source, review conflicts, and restore a timestamped SQLite backup if necessary; then rerun migrations and dry-run the corrected source.
 
 ## Import review and future video recognition
 

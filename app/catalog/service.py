@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import json
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
@@ -8,9 +9,17 @@ from pathlib import Path
 from sqlalchemy import select
 from sqlalchemy.orm import Session, joinedload
 
+from app.catalog.normalization import normalize_name
 from app.catalog_sources import CatalogPayload, NormalizedRune, SourceMetadata
 from app.catalog_sources.base import CATALOG_SCHEMA_VERSION
-from app.models import RuneDefinition, RuneTier
+from app.models import (
+    CatalogConflict,
+    CatalogSource,
+    CatalogSourceRecord,
+    RuneAlias,
+    RuneDefinition,
+    RuneTier,
+)
 
 
 DEFAULT_CATALOG_PATH = Path("catalog/runes.json")
@@ -20,113 +29,500 @@ DEFAULT_CATALOG_PATH = Path("catalog/runes.json")
 class CatalogImportReport:
     additions: list[str] = field(default_factory=list)
     changes: list[str] = field(default_factory=list)
+    unchanged: list[str] = field(default_factory=list)
     conflicts: list[str] = field(default_factory=list)
+    invalid: list[str] = field(default_factory=list)
 
     @property
     def changed(self) -> bool:
         return bool(self.additions or self.changes)
 
+    def counts(self) -> dict[str, int]:
+        return {
+            "added": len(self.additions),
+            "changed": len(self.changes),
+            "unchanged": len(self.unchanged),
+            "conflicted": len(self.conflicts),
+            "invalid": len(self.invalid),
+        }
 
-def _definition_values(record: NormalizedRune) -> dict:
+
+def stable_json(value) -> str:
+    return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+
+
+def content_hash(value) -> str:
+    return hashlib.sha256(stable_json(value).encode("utf-8")).hexdigest()
+
+
+def definition_payload(record: NormalizedRune) -> dict:
     return {
         "canonical_name": record.canonical_name,
         "slug": record.slug,
         "category": record.category,
-        "description": record.description,
-        "icon_key": record.icon_key,
+        "concise_description": record.concise_description,
         "active": record.active,
         "introduced_in_version": record.introduced_in_version,
         "deprecated_in_version": record.deprecated_in_version,
     }
 
 
+def tier_payload(record: NormalizedRune, tier) -> dict:
+    return {
+        "rune_slug": record.slug,
+        "rarity": tier.rarity,
+        "effect_text": tier.effect_text,
+        "structured_effect_json": json.loads(tier.structured_effect_json) if tier.structured_effect_json else None,
+    }
+
+
+def ensure_source(db: Session, metadata: SourceMetadata) -> CatalogSource:
+    source = db.scalar(select(CatalogSource).where(CatalogSource.slug == metadata.slug))
+    if source is None:
+        source = CatalogSource(
+            name=metadata.name,
+            slug=metadata.slug,
+            base_url=metadata.source_url or "manual://local-json",
+            source_type=metadata.source_type,
+            enabled=True,
+            priority=100,
+            attribution_text=metadata.attribution,
+            terms_notes="Manual structured import; no automated website collection.",
+        )
+        db.add(source)
+        db.flush()
+    return source
+
+
+def find_definition(db: Session, record: NormalizedRune) -> tuple[RuneDefinition | None, str | None]:
+    by_slug = db.scalar(select(RuneDefinition).where(RuneDefinition.slug == record.slug))
+    if by_slug:
+        return by_slug, None
+    normalized = normalize_name(record.canonical_name)
+    candidates = db.scalars(select(RuneDefinition).where(RuneDefinition.category == record.category)).all()
+    exact = [item for item in candidates if normalize_name(item.canonical_name) == normalized]
+    if len(exact) == 1:
+        return exact[0], None
+    alias_links = db.scalars(
+        select(RuneAlias).where(RuneAlias.normalized_alias == normalized).options(joinedload(RuneAlias.rune_definition))
+    ).all()
+    alias_matches = [item.rune_definition for item in alias_links if item.rune_definition.category == record.category]
+    if len(alias_matches) == 1:
+        return alias_matches[0], None
+    if len(exact) > 1 or len(alias_matches) > 1:
+        return None, f"Ambiguous normalized match for {record.category} / {record.canonical_name}."
+    return None, None
+
+
 def plan_catalog_import(db: Session, payload: CatalogPayload) -> CatalogImportReport:
     report = CatalogImportReport()
-    by_slug = {item.slug: item for item in db.scalars(select(RuneDefinition)).all()}
-    by_name = {(item.category, item.canonical_name.casefold()): item for item in by_slug.values()}
     for record in payload.runes:
-        slug_match = by_slug.get(record.slug)
-        name_match = by_name.get((record.category, record.canonical_name.casefold()))
-        if slug_match and (slug_match.category != record.category or slug_match.canonical_name.casefold() != record.canonical_name.casefold()):
-            report.conflicts.append(f"Slug '{record.slug}' already belongs to {slug_match.category} / {slug_match.canonical_name}.")
+        definition, ambiguity = find_definition(db, record)
+        if ambiguity:
+            report.conflicts.append(ambiguity)
             continue
-        if name_match and name_match.slug != record.slug:
-            report.conflicts.append(f"{record.category} / {record.canonical_name} already uses slug '{name_match.slug}'.")
-            continue
-        existing = slug_match or name_match
-        if existing is None:
+        if definition is None:
             report.additions.append(record.slug)
             continue
-        changed_fields = [key for key, value in _definition_values(record).items() if getattr(existing, key) != value]
-        tiers = {tier.rarity: tier for tier in existing.tiers}
+        differences = []
+        for field_name, incoming in definition_payload(record).items():
+            if field_name == "slug":
+                continue
+            if getattr(definition, field_name) != incoming:
+                differences.append(field_name)
+        tiers = {tier.rarity.casefold(): tier for tier in definition.tiers}
         for incoming in record.tiers:
-            current = tiers.get(incoming.rarity)
-            if current is None or current.effect_text != incoming.effect_text or current.effect_data_json != incoming.effect_data_json:
-                changed_fields.append(f"tier:{incoming.rarity}")
-        if changed_fields:
-            report.changes.append(f"{record.slug} ({', '.join(changed_fields)})")
+            tier = tiers.get(incoming.rarity.casefold())
+            if tier is None:
+                differences.append(f"tier:{incoming.rarity}")
+            elif tier.effect_text != incoming.effect_text or tier.structured_effect_json != incoming.structured_effect_json:
+                differences.append(f"tier:{incoming.rarity}")
+        if differences:
+            report.changes.append(f"{record.slug} ({', '.join(differences)})")
+        else:
+            report.unchanged.append(record.slug)
     return report
 
 
-def apply_catalog_import(db: Session, payload: CatalogPayload, dry_run: bool = False) -> CatalogImportReport:
-    definitions = db.scalars(select(RuneDefinition).options(joinedload(RuneDefinition.tiers))).unique().all()
-    by_slug = {item.slug: item for item in definitions}
-    by_name = {(item.category, item.canonical_name.casefold()): item for item in definitions}
+def _record_source(
+    db: Session,
+    source: CatalogSource,
+    entity_type: str,
+    payload: dict,
+    source_url: str,
+    source_name: str,
+    definition: RuneDefinition | None,
+    tier: RuneTier | None = None,
+    external_id: str | None = None,
+) -> CatalogSourceRecord:
+    digest = content_hash(payload)
+    existing = db.scalar(
+        select(CatalogSourceRecord).where(
+            CatalogSourceRecord.catalog_source_id == source.id,
+            CatalogSourceRecord.entity_type == entity_type,
+            CatalogSourceRecord.content_hash == digest,
+        )
+    )
+    now = datetime.now(UTC).replace(tzinfo=None)
+    if existing:
+        existing.last_seen_at = now
+        existing.observed = True
+        existing.no_longer_observed_at = None
+        return existing
+    item = CatalogSourceRecord(
+        catalog_source=source,
+        external_id=external_id,
+        entity_type=entity_type,
+        rune_definition=definition,
+        rune_tier=tier,
+        source_url=source_url,
+        source_name=source_name,
+        source_category=payload.get("category"),
+        source_rarity=payload.get("rarity"),
+        source_effect_text=payload.get("effect_text"),
+        normalized_payload_json=stable_json(payload),
+        content_hash=digest,
+        first_seen_at=now,
+        last_seen_at=now,
+        observed=True,
+    )
+    db.add(item)
+    db.flush()
+    return item
+
+
+def _create_conflict(
+    db: Session,
+    entity_type: str,
+    definition: RuneDefinition,
+    tier: RuneTier | None,
+    field_name: str,
+    existing,
+    incoming,
+    incoming_record: CatalogSourceRecord,
+) -> None:
+    encoded_existing = stable_json(existing)
+    encoded_incoming = stable_json(incoming)
+    duplicate = db.scalar(
+        select(CatalogConflict).where(
+            CatalogConflict.incoming_source_record_id == incoming_record.id,
+            CatalogConflict.field_name == field_name,
+            CatalogConflict.existing_value_json == encoded_existing,
+            CatalogConflict.incoming_value_json == encoded_incoming,
+            CatalogConflict.status == "open",
+        )
+    )
+    if duplicate:
+        return
+    previous = db.scalar(
+        select(CatalogSourceRecord)
+        .where(
+            CatalogSourceRecord.id != incoming_record.id,
+            CatalogSourceRecord.entity_type == entity_type,
+            CatalogSourceRecord.rune_definition_id == definition.id,
+        )
+        .order_by(CatalogSourceRecord.last_seen_at.desc())
+    )
+    db.add(
+        CatalogConflict(
+            entity_type=entity_type,
+            rune_definition=definition,
+            rune_tier=tier,
+            field_name=field_name,
+            existing_value_json=encoded_existing,
+            incoming_value_json=encoded_incoming,
+            existing_source_record=previous,
+            incoming_source_record=incoming_record,
+            status="open",
+        )
+    )
+
+
+def matching_source_count(db: Session, definition: RuneDefinition) -> int:
+    definition_value = {
+        "canonical_name": definition.canonical_name,
+        "slug": definition.slug,
+        "category": definition.category,
+        "concise_description": definition.concise_description,
+        "active": definition.active,
+        "introduced_in_version": definition.introduced_in_version,
+        "deprecated_in_version": definition.deprecated_in_version,
+    }
+    source_ids = set(
+        db.scalars(
+            select(CatalogSourceRecord.catalog_source_id).where(
+                CatalogSourceRecord.rune_definition_id == definition.id,
+                CatalogSourceRecord.entity_type == "rune_definition",
+                CatalogSourceRecord.content_hash == content_hash(definition_value),
+                CatalogSourceRecord.observed.is_(True),
+            )
+        ).all()
+    )
+    for tier in definition.tiers:
+        tier_value = {
+            "rune_slug": definition.slug,
+            "rarity": tier.rarity,
+            "effect_text": tier.effect_text,
+            "structured_effect_json": json.loads(tier.structured_effect_json) if tier.structured_effect_json else None,
+        }
+        tier_sources = set(
+            db.scalars(
+                select(CatalogSourceRecord.catalog_source_id).where(
+                    CatalogSourceRecord.rune_tier_id == tier.id,
+                    CatalogSourceRecord.entity_type == "rune_tier",
+                    CatalogSourceRecord.content_hash == content_hash(tier_value),
+                    CatalogSourceRecord.observed.is_(True),
+                )
+            ).all()
+        )
+        source_ids &= tier_sources
+    return len(source_ids)
+
+
+def synchronize_catalog(db: Session, payload: CatalogPayload, dry_run: bool = True) -> CatalogImportReport:
     report = plan_catalog_import(db, payload)
-    if dry_run or report.conflicts:
+    if dry_run:
+        report.conflicts.extend(report.changes)
         return report
+
+    source = ensure_source(db, payload.source)
+    if not source.enabled:
+        report.invalid.append(f"Source '{source.slug}' is disabled.")
+        db.rollback()
+        return report
+    now = datetime.now(UTC).replace(tzinfo=None)
+    source.last_sync_at = now
+    observed_record_ids: set[int] = set()
+
     for record in payload.runes:
-        definition = by_slug.get(record.slug) or by_name.get((record.category, record.canonical_name.casefold()))
+        definition, ambiguity = find_definition(db, record)
+        if ambiguity:
+            report.conflicts.append(ambiguity)
+            continue
+        is_new = definition is None
         if definition is None:
-            definition = RuneDefinition(**_definition_values(record))
+            definition = RuneDefinition(
+                canonical_name=record.canonical_name,
+                slug=record.slug,
+                category=record.category,
+                concise_description=record.concise_description,
+                icon_key=record.icon_key,
+                active=record.active,
+                introduced_in_version=record.introduced_in_version,
+                deprecated_in_version=record.deprecated_in_version,
+                verification_status="single_source",
+            )
             db.add(definition)
             db.flush()
-            by_slug[definition.slug] = definition
-        else:
-            for key, value in _definition_values(record).items():
-                setattr(definition, key, value)
-        tiers = {tier.rarity: tier for tier in definition.tiers}
-        for incoming in record.tiers:
-            tier = tiers.get(incoming.rarity)
+        raw_definition = definition_payload(record)
+        definition_record = _record_source(
+            db,
+            source,
+            "rune_definition",
+            raw_definition,
+            record.source_url or payload.source.source_url or source.base_url,
+            record.canonical_name,
+            definition,
+            external_id=record.external_id,
+        )
+        observed_record_ids.add(definition_record.id)
+        if not is_new:
+            for field_name in ("canonical_name", "category", "concise_description", "active", "introduced_in_version", "deprecated_in_version"):
+                existing = getattr(definition, field_name)
+                incoming = raw_definition[field_name]
+                if existing != incoming:
+                    _create_conflict(db, "rune_definition", definition, None, field_name, existing, incoming, definition_record)
+
+        existing_aliases = {alias.normalized_alias: alias for alias in definition.aliases}
+        for incoming_alias in record.aliases:
+            normalized = normalize_name(incoming_alias.alias)
+            collision = db.scalar(
+                select(RuneAlias).where(
+                    RuneAlias.normalized_alias == normalized,
+                    RuneAlias.rune_definition_id != definition.id,
+                )
+            )
+            if collision:
+                report.conflicts.append(f"Alias '{incoming_alias.alias}' already belongs to another rune.")
+                continue
+            if normalized not in existing_aliases:
+                alias = RuneAlias(
+                    rune_definition=definition,
+                    alias=incoming_alias.alias,
+                    normalized_alias=normalized,
+                    alias_type=incoming_alias.alias_type,
+                    language=incoming_alias.language,
+                )
+                db.add(alias)
+                existing_aliases[normalized] = alias
+
+        tiers = {tier.rarity.casefold(): tier for tier in definition.tiers}
+        for incoming_tier in record.tiers:
+            tier = tiers.get(incoming_tier.rarity.casefold())
+            tier_is_new = tier is None
+            rarity_changed_from: str | None = None
+            if tier is None and incoming_tier.external_id:
+                previous_external = db.scalar(
+                    select(CatalogSourceRecord)
+                    .options(joinedload(CatalogSourceRecord.rune_tier))
+                    .where(
+                        CatalogSourceRecord.catalog_source_id == source.id,
+                        CatalogSourceRecord.entity_type == "rune_tier",
+                        CatalogSourceRecord.external_id == incoming_tier.external_id,
+                        CatalogSourceRecord.rune_definition_id == definition.id,
+                    )
+                    .order_by(CatalogSourceRecord.last_seen_at.desc())
+                )
+                if previous_external and previous_external.rune_tier:
+                    tier = previous_external.rune_tier
+                    rarity_changed_from = tier.rarity
+                    tier_is_new = False
             if tier is None:
-                tier = RuneTier(rune_definition=definition, rarity=incoming.rarity)
+                tier = RuneTier(
+                    rune_definition=definition,
+                    rarity=incoming_tier.rarity,
+                    effect_text=incoming_tier.effect_text,
+                    structured_effect_json=incoming_tier.structured_effect_json,
+                )
                 db.add(tier)
-            tier.effect_text = incoming.effect_text
-            tier.effect_data_json = incoming.effect_data_json
+                db.flush()
+                tiers[incoming_tier.rarity.casefold()] = tier
+            raw_tier = tier_payload(record, incoming_tier)
+            tier_record = _record_source(
+                db,
+                source,
+                "rune_tier",
+                raw_tier,
+                incoming_tier.source_url or record.source_url or payload.source.source_url or source.base_url,
+                f"{record.canonical_name} / {incoming_tier.rarity}",
+                definition,
+                tier,
+                incoming_tier.external_id,
+            )
+            observed_record_ids.add(tier_record.id)
+            if rarity_changed_from is not None:
+                _create_conflict(
+                    db,
+                    "rune_tier",
+                    definition,
+                    tier,
+                    "rarity",
+                    rarity_changed_from,
+                    incoming_tier.rarity,
+                    tier_record,
+                )
+            if not tier_is_new:
+                for field_name in ("effect_text", "structured_effect_json"):
+                    existing = getattr(tier, field_name)
+                    incoming = getattr(incoming_tier, field_name)
+                    if existing != incoming:
+                        _create_conflict(db, "rune_tier", definition, tier, field_name, existing, incoming, tier_record)
+
+        source_count = matching_source_count(db, definition)
+        if definition.verification_status not in ("in_game_verified",) and source_count >= 2:
+            definition.verification_status = "corroborated"
+        elif definition.verification_status == "unverified":
+            definition.verification_status = "single_source"
+
+    previous_records = db.scalars(
+        select(CatalogSourceRecord).where(CatalogSourceRecord.catalog_source_id == source.id, CatalogSourceRecord.observed.is_(True))
+    ).all()
+    for prior in previous_records:
+        if prior.id not in observed_record_ids:
+            prior.observed = False
+            prior.no_longer_observed_at = now
+    source.last_successful_sync_at = now
+    report.conflicts.extend(value for value in report.changes if value not in report.conflicts)
     db.commit()
     return report
 
 
-def catalog_dict(db: Session, source: SourceMetadata) -> dict:
+def apply_catalog_import(db: Session, payload: CatalogPayload, dry_run: bool = False) -> CatalogImportReport:
+    """Backward-compatible local import entry point."""
+    return synchronize_catalog(db, payload, dry_run=dry_run)
+
+
+def resolve_conflict(db: Session, conflict: CatalogConflict, resolution: str) -> None:
+    if resolution == "accept_incoming":
+        value = json.loads(conflict.incoming_value_json)
+        target = conflict.rune_tier if conflict.entity_type == "rune_tier" else conflict.rune_definition
+        if target is not None and hasattr(target, conflict.field_name):
+            if conflict.field_name == "structured_effect_json" and value is not None:
+                value = stable_json(value) if not isinstance(value, str) else value
+            setattr(target, conflict.field_name, value)
+    elif resolution == "store_as_alias" and conflict.rune_definition and conflict.field_name == "canonical_name":
+        alias_value = json.loads(conflict.incoming_value_json)
+        normalized = normalize_name(str(alias_value))
+        if not db.scalar(
+            select(RuneAlias).where(
+                RuneAlias.rune_definition_id == conflict.rune_definition.id,
+                RuneAlias.normalized_alias == normalized,
+            )
+        ):
+            db.add(
+                RuneAlias(
+                    rune_definition=conflict.rune_definition,
+                    alias=str(alias_value),
+                    normalized_alias=normalized,
+                    alias_type="community_term",
+                )
+            )
+    conflict.status = "ignored" if resolution == "deferred" else "resolved"
+    conflict.resolution = resolution
+    conflict.resolved_at = datetime.now(UTC).replace(tzinfo=None)
+    db.commit()
+
+
+def catalog_dict(db: Session, source: SourceMetadata | None = None) -> dict:
     definitions = db.scalars(
-        select(RuneDefinition).options(joinedload(RuneDefinition.tiers)).order_by(RuneDefinition.category, RuneDefinition.canonical_name, RuneDefinition.slug)
+        select(RuneDefinition)
+        .options(
+            joinedload(RuneDefinition.tiers),
+            joinedload(RuneDefinition.aliases),
+            joinedload(RuneDefinition.source_records).joinedload(CatalogSourceRecord.catalog_source),
+        )
+        .order_by(RuneDefinition.category, RuneDefinition.slug)
     ).unique().all()
     return {
         "schema_version": CATALOG_SCHEMA_VERSION,
         "source": {
-            "name": source.name,
-            "attribution": source.attribution,
-            "source_url": source.source_url,
-            "synchronized_at": source.synchronized_at,
+            "name": "ArcheroArmory normalized catalog",
+            "slug": "archeroarmory-normalized",
+            "source_type": "manual_json",
+            "attribution": "Compiled attribution is listed per rune definition.",
+            "source_url": None,
+            "synchronized_at": None,
+            "adapter_version": "2.0",
         },
         "runes": [
             {
                 "canonical_name": item.canonical_name,
                 "slug": item.slug,
                 "category": item.category,
-                "description": item.description,
-                "icon_key": item.icon_key,
+                "concise_description": item.concise_description,
                 "active": item.active,
                 "introduced_in_version": item.introduced_in_version,
                 "deprecated_in_version": item.deprecated_in_version,
+                "verification_status": item.verification_status,
+                "aliases": [
+                    {"alias": alias.alias, "alias_type": alias.alias_type, "language": alias.language}
+                    for alias in sorted(item.aliases, key=lambda value: (value.normalized_alias, value.alias_type))
+                ],
                 "tiers": [
                     {
                         "rarity": tier.rarity,
                         "effect_text": tier.effect_text,
-                        "effect_data_json": json.loads(tier.effect_data_json) if tier.effect_data_json else None,
+                        "structured_effect_json": json.loads(tier.structured_effect_json) if tier.structured_effect_json else None,
                     }
                     for tier in sorted(item.tiers, key=lambda value: value.rarity.casefold())
                 ],
+                "attribution": sorted(
+                    {
+                        record.catalog_source.attribution_text
+                        for record in item.source_records
+                        if record.catalog_source and record.catalog_source.attribution_text
+                    }
+                ),
             }
             for item in definitions
         ],
@@ -134,27 +530,15 @@ def catalog_dict(db: Session, source: SourceMetadata) -> dict:
 
 
 def write_catalog(db: Session, path: Path = DEFAULT_CATALOG_PATH, source: SourceMetadata | None = None) -> bool:
-    default_source = SourceMetadata(name="ArcheroArmory normalized catalog", attribution="Community-maintained Archero 2 catalog")
-    existing: dict | None = None
+    candidate = catalog_dict(db, source)
+    existing = None
     if path.exists():
         try:
             existing = json.loads(path.read_text(encoding="utf-8"))
         except (OSError, json.JSONDecodeError):
-            existing = None
-    if source is None and existing and isinstance(existing.get("source"), dict):
-        raw = existing["source"]
-        source = SourceMetadata(name=raw.get("name") or default_source.name, attribution=raw.get("attribution") or default_source.attribution, source_url=raw.get("source_url"), synchronized_at=raw.get("synchronized_at"))
-    source = source or default_source
-    candidate = catalog_dict(db, source)
+            pass
     if existing == candidate:
         return False
-    if existing:
-        comparable_existing = {**existing, "source": {**existing.get("source", {}), "synchronized_at": None}}
-        comparable_candidate = {**candidate, "source": {**candidate["source"], "synchronized_at": None}}
-        if comparable_existing == comparable_candidate:
-            return False
-    synchronized = datetime.now(UTC).isoformat(timespec="seconds").replace("+00:00", "Z")
-    candidate["source"]["synchronized_at"] = synchronized
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(candidate, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     return True

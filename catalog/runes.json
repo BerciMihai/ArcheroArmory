@@ -1,10 +1,13 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "source": {
     "name": "ArcheroArmory normalized catalog",
-    "attribution": "Community-maintained Archero 2 catalog",
+    "slug": "archeroarmory-normalized",
+    "source_type": "manual_json",
+    "attribution": "Compiled attribution is listed per rune definition.",
     "source_url": null,
-    "synchronized_at": "2026-07-14T15:03:14Z"
+    "synchronized_at": null,
+    "adapter_version": "2.0"
   },
   "runes": []
 }

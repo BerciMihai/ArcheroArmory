@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "catalog_schema_version": 1,
+  "catalog_schema_version": 2,
   "account_profile": {
     "id": 1,
     "display_name": "Local Account",

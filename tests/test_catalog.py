@@ -44,12 +44,11 @@ def test_catalog_import_is_idempotent(db_session, tmp_path):
     assert second.changes == []
     definitions = db_session.scalars(select(RuneDefinition)).all()
     assert len(definitions) == 1
-    assert definitions[0].tiers[0].effect_data_json == '{"value":5}'
+    assert definitions[0].tiers[0].structured_effect_json == '{"value":5}'
     normalized = tmp_path / "normalized.json"
     assert write_catalog(db_session, normalized, payload.source) is True
     exported = json.loads(normalized.read_text(encoding="utf-8"))
-    assert exported["source"]["attribution"] == "Test fixture"
-    assert exported["source"]["synchronized_at"] is not None
+    assert exported["runes"][0]["attribution"] == ["Test fixture"]
     assert write_catalog(db_session, normalized, payload.source) is False
 
 

@@ -28,6 +28,7 @@ database/
 backups/
 logs/
 imports/
+catalog/source_snapshots/
 *.log
 
 # Build and package artifacts

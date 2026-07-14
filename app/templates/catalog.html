@@ -2,9 +2,24 @@
 {% block title %}Rune Catalog · {{ app_name }}{% endblock %}
 {% block page_title %}Rune Catalog{% endblock %}
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-4"><div><span class="eyebrow">GLOBAL ARCHERO 2 DATA</span><h2 class="h4 mb-0">Rune Catalog</h2></div><a class="btn btn-outline-light" href="/runes">View My Runes</a></div>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <div><span class="eyebrow">GLOBAL ARCHERO 2 DATA</span><h2 class="h4 mb-0">Rune Catalog</h2></div>
+  <div class="d-flex gap-2"><a class="btn btn-outline-secondary" href="/catalog-sources">Sources</a><a class="btn btn-outline-light" href="/runes">View My Runes</a></div>
+</div>
 <div id="catalog-editor" class="mb-4"></div>
-<div class="panel"><div class="category-tabs mb-3" role="group" aria-label="Catalog category filters"><button class="btn btn-sm btn-outline-light" hx-get="/rune-catalog/list" hx-target="#catalog-results" type="button">All</button>{% for category in categories %}<button class="btn btn-sm btn-outline-light" hx-get="/rune-catalog/list?category={{ category|urlencode }}" hx-target="#catalog-results" type="button">{{ category }}</button>{% endfor %}</div>
-<form class="row g-2 mb-4" hx-get="/rune-catalog/list" hx-target="#catalog-results" hx-trigger="input changed delay:300ms, change" aria-label="Filter rune catalog"><div class="col-md-4"><label class="visually-hidden" for="catalog-search">Search catalog</label><input id="catalog-search" class="form-control" name="q" type="search" placeholder="Search name or description"></div><div class="col-md-3"><label class="visually-hidden" for="catalog-rarity">Rarity</label><select id="catalog-rarity" class="form-select" name="rarity"><option value="">All tier rarities</option>{% for rarity in rarities %}<option>{{ rarity }}</option>{% endfor %}</select></div><div class="col-md-3"><label class="visually-hidden" for="catalog-active">Activity</label><select id="catalog-active" class="form-select" name="active"><option value="">All definitions</option><option value="yes">Active only</option><option value="no">Inactive only</option></select></div><div class="col-md-2"><label class="visually-hidden" for="catalog-effects">Effects</label><select id="catalog-effects" class="form-select" name="effects"><option value="show">Show effects</option><option value="hide">Hide effects</option></select></div></form>
-<div id="catalog-results">{% include "partials/catalog_results.html" %}</div></div>
+<div class="panel">
+  <div class="category-tabs mb-3" role="group" aria-label="Catalog category filters">
+    <button class="btn btn-sm btn-outline-light" hx-get="/rune-catalog/list" hx-target="#catalog-results" type="button">All</button>
+    {% for category in categories %}<button class="btn btn-sm btn-outline-light" hx-get="/rune-catalog/list?category={{ category|urlencode }}" hx-target="#catalog-results" type="button">{{ category }}</button>{% endfor %}
+  </div>
+  <form class="row g-2 mb-4" hx-get="/rune-catalog/list" hx-target="#catalog-results" hx-trigger="input changed delay:300ms, change" aria-label="Filter rune catalog">
+    <div class="col-lg-3"><label class="visually-hidden" for="catalog-search">Search catalog</label><input id="catalog-search" class="form-control" name="q" type="search" placeholder="Search name or description"></div>
+    <div class="col-6 col-lg-2"><label class="visually-hidden" for="catalog-rarity">Rarity</label><select id="catalog-rarity" class="form-select" name="rarity"><option value="">All rarities</option>{% for rarity in rarities %}<option>{{ rarity }}</option>{% endfor %}</select></div>
+    <div class="col-6 col-lg-2"><label class="visually-hidden" for="catalog-verification">Verification</label><select id="catalog-verification" class="form-select" name="verification"><option value="">All verification</option>{% for value in verification_statuses %}<option value="{{ value }}">{{ value|replace('_',' ')|title }}</option>{% endfor %}</select></div>
+    <div class="col-6 col-lg-2"><label class="visually-hidden" for="catalog-source">Source</label><select id="catalog-source" class="form-select" name="source"><option value="">All sources</option>{% for item in sources %}<option value="{{ item.slug }}">{{ item.name }}</option>{% endfor %}</select></div>
+    <div class="col-6 col-lg-2"><label class="visually-hidden" for="catalog-active">Activity</label><select id="catalog-active" class="form-select" name="active"><option value="">All activity</option><option value="yes">Active</option><option value="no">Inactive</option></select></div>
+    <div class="col-12 col-lg-1"><label class="visually-hidden" for="catalog-effects">Effects</label><select id="catalog-effects" class="form-select" name="effects"><option value="show">Effects</option><option value="hide">Hide</option></select></div>
+  </form>
+  <div id="catalog-results">{% include "partials/catalog_results.html" %}</div>
+</div>
 {% endblock %}
