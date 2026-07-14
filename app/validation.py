@@ -21,15 +21,13 @@ class HeroInput(FormModel):
     notes: str | None = None
 
 
-class RuneInput(FormModel):
-    name: str = Field(min_length=1, max_length=120)
-    category: Literal["Enhancement", "Ability", "Blessing", "Etched"]
+class AccountRuneInput(FormModel):
+    rune_definition_id: int = Field(gt=0)
     rarity: str = Field(min_length=1, max_length=50)
     enhancement_level: int = Field(default=0, ge=0)
     quantity: int = Field(default=1, ge=1)
     equipped: bool = False
     equipped_slot: str | None = Field(default=None, max_length=80)
-    effect_text: str | None = None
     notes: str | None = None
     verified: bool = False
 
@@ -57,3 +55,23 @@ class BuildInput(FormModel):
     purpose: str = Field(min_length=1, max_length=100)
     hero_id: int = Field(gt=0)
     notes: str | None = None
+
+
+class RuneDefinitionInput(FormModel):
+    canonical_name: str = Field(min_length=1, max_length=120)
+    slug: str = Field(pattern=r"^[a-z0-9]+(?:-[a-z0-9]+)*$", max_length=160)
+    category: Literal["Enhancement", "Ability", "Blessing", "Etched"]
+    description: str | None = None
+    icon_key: str | None = Field(default=None, max_length=100)
+    active: bool = True
+    introduced_in_version: str | None = Field(default=None, max_length=50)
+    deprecated_in_version: str | None = Field(default=None, max_length=50)
+
+
+class ImportCandidateReviewInput(FormModel):
+    rune_definition_id: int | None = Field(default=None, gt=0)
+    detected_rarity: str | None = Field(default=None, max_length=50)
+    detected_enhancement_level: int | None = Field(default=None, ge=0)
+    detected_equipped: bool | None = None
+    status: Literal["pending", "accepted", "rejected", "ambiguous"]
+    reviewer_notes: str | None = None

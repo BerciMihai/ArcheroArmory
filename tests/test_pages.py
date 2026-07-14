@@ -5,7 +5,7 @@ def test_health(client):
     assert client.get("/health").json() == {"status": "ok"}
 
 
-@pytest.mark.parametrize("path", ["/", "/heroes", "/runes", "/equipment", "/relics", "/pets", "/builds", "/settings", "/docs"])
+@pytest.mark.parametrize("path", ["/", "/heroes", "/rune-catalog", "/runes", "/equipment", "/relics", "/pets", "/builds", "/imports", "/settings", "/docs"])
 def test_main_pages(client, path):
     response = client.get(path)
     assert response.status_code == 200

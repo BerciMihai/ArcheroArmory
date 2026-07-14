@@ -1,6 +1,6 @@
 # ArcheroArmory
 
-ArcheroArmory is a LAN-only Archero 2 account inventory and build manager. It stores confirmed account data in a local SQLite database, renders a responsive FastAPI/Jinja dashboard, and uses HTMX for inventory changes without full-page reloads.
+ArcheroArmory is a LAN-only Archero 2 catalog, account inventory, import-review, and build manager. It separates global game knowledge from runes actually owned by the local account, stores confirmed account data in SQLite, and uses FastAPI, Jinja, and HTMX for a responsive interface.
 
 The application cannot read or modify the game. Saved builds are reference records only.
 
@@ -9,6 +9,13 @@ The application cannot read or modify the game. Saved builds are reference recor
 Implemented:
 
 - one local account profile model;
+- global `RuneDefinition` and rarity-specific `RuneTier` catalog records;
+- account-owned `AccountRune` records that reference stable catalog definitions;
+- normalized, version-controlled catalog data in `catalog/runes.json`;
+- idempotent local JSON catalog import with additions, changes, conflicts, dry-run, attribution, and synchronization metadata;
+- separate Rune Catalog and My Runes interfaces;
+- catalog administration restricted by the local `CATALOG_ADMIN` setting;
+- import sessions, review candidates, corrections, acceptance/rejection, and idempotent application to My Runes;
 - Archero 2 hero records, with Thor as the only initially confirmed active hero;
 - dedicated rune, equipment, relic, and pet models;
 - rune categories constrained to Enhancement, Ability, Blessing, and Etched;
@@ -30,7 +37,9 @@ Deferred:
 - authentication and authorization;
 - CSRF tokens (write routes already share a same-origin validation gate);
 - locally bundled frontend assets;
-- OCR, AI recommendations, and DPS simulation.
+- screenshot/video decoding and OCR candidate generation;
+- website-specific catalog scraping until source URLs and usage rules are explicitly confirmed;
+- AI recommendations and DPS simulation.
 
 ## Architecture
 
@@ -44,10 +53,13 @@ FastAPI routes + HTMX write flows
        +-- Jinja2 templates / Bootstrap 5
        +-- Pydantic server-side form validation
        +-- SQLAlchemy domain models
-       |       `-- SQLite (local and ignored by Git)
+       |       +-- Global catalog: RuneDefinition -> RuneTier
+       |       +-- Account inventory: AccountRune -> RuneDefinition
+       |       +-- Import review: ImportSession -> ImportCandidate
+       |       `-- Saved builds -> owned AccountRune entries
        +-- Alembic migrations
-       `-- Snapshot service
-               `-- shared/account_snapshot.json (public and tracked)
+       +-- Catalog adapters -> catalog/runes.json
+       `-- Snapshot service -> shared/account_snapshot.json
 ```
 
 Important project paths:
@@ -59,10 +71,13 @@ app/validation.py           form validation models
 app/snapshot.py             deterministic export/import logic
 app/export_snapshot.py      export CLI
 app/import_snapshot.py      validated import CLI
+app/catalog_sources/        source-neutral catalog adapter interface
+app/catalog/                catalog import/export/validation services and CLIs
 app/templates/              pages and reusable HTMX partials
 alembic/versions/           immutable migration history
 tests/                      isolated tests with temporary SQLite files
 shared/account_snapshot.json public account snapshot
+catalog/runes.json           global normalized catalog
 start.ps1                   migration + settings-aware Uvicorn startup
 publish_snapshot.ps1        snapshot-only commit and push workflow
 ```
@@ -107,7 +122,10 @@ APP_NAME=ArcheroArmory
 DATABASE_URL=sqlite:///./archero_armory.db
 HOST=0.0.0.0
 PORT=8092
+CATALOG_ADMIN=false
 ```
+
+`CATALOG_ADMIN=false` hides catalog editing and makes catalog administration routes return HTTP 403. Enable it only for deliberate local catalog maintenance. Adding a catalog rune to My Runes remains available without administration mode.
 
 `.env`, virtual environments, SQLite databases, backups, logs, imports, and editor settings are ignored by Git. Never put secrets in `.env.example`.
 
@@ -126,7 +144,7 @@ Check that SQLAlchemy metadata matches the migrated schema:
 python -m alembic check
 ```
 
-Migration `20260714_0002` moves the application from the original generic demo schema to dedicated Archero 2 tables. The published v1 tables are retained as `legacy_*` tables for safe downgrade/recovery, but are not used by the application. Known Archero 1 demo records are not copied into the live inventory.
+Migration `20260714_0002` moves the application from the original generic demo schema to dedicated Archero 2 tables. Migration `20260714_0003` separates global rune definitions and tiers from account-owned runes, migrates every existing rune, and rewires build associations to `AccountRune`. Published legacy tables remain available for validated downgrade/recovery and are not used by the live application.
 
 Normal startup never seeds or changes account records. Thor is inserted once by the v2 database migration because it is the only confirmed active hero.
 
@@ -185,9 +203,11 @@ The SQLite database stays on the laptop and is never committed. A deterministic 
 python -m app.export_snapshot
 ```
 
+Snapshot schema v2 includes a catalog schema version, represents owned runes with stable catalog slugs, and makes builds reference account inventory entry IDs. It does not duplicate full catalog descriptions or tier effects inside every owned rune. The importer remains compatible with snapshot schema v1 and upgrades old rune/build references during validation.
+
 The exporter:
 
-- includes `schema_version`, account profile, heroes, equipment, runes, relics, pets, builds, and build associations;
+- includes snapshot/catalog schema versions, account profile, heroes, equipment, account rune references, relics, pets, builds, and build associations;
 - sorts arrays deterministically for readable Git diffs;
 - does not include database URLs, file paths, IP addresses, environment variables, credentials, tokens, or Git configuration;
 - does not rewrite the file when semantic content has not changed.
@@ -217,6 +237,55 @@ Import replaces the live account inventory tables with the validated snapshot co
 This script regenerates the snapshot, stages only `shared/account_snapshot.json`, commits only if it changed, and pushes with the already configured Git credentials. It never requests, prints, or stores a GitHub token.
 
 **This repository is public, so `shared/account_snapshot.json` is public account data. Review its diff before publishing.** Do not put private notes or identifying information into fields intended for the shared snapshot.
+
+## Global rune catalog workflow
+
+The catalog and account inventory are intentionally different:
+
+- **Rune Catalog** contains global `RuneDefinition` records and rarity-specific `RuneTier` effects. It is shared knowledge and version controlled.
+- **My Runes** contains only `AccountRune` records owned by the local account, including rarity, enhancement, quantity, equipment state, verification, confidence, and notes.
+- **Import Candidates** are untrusted observations awaiting review. They do not enter inventory until matched, corrected, accepted, and explicitly applied.
+- **Saved Builds** reference owned `AccountRune` rows, never global definitions directly.
+
+Validate the committed normalized catalog:
+
+```powershell
+python -m app.catalog.validate
+```
+
+Preview an import without changing SQLite or the committed catalog:
+
+```powershell
+python -m app.catalog.import_json .\path\to\catalog.json --dry-run
+```
+
+Apply an idempotent import:
+
+```powershell
+python -m app.catalog.import_json .\path\to\catalog.json
+```
+
+Export the current database catalog deterministically:
+
+```powershell
+python -m app.catalog.export_json
+```
+
+Imports report additions, changes, and conflicts, never delete definitions implicitly, and preserve the previous synchronization timestamp when semantic content is unchanged. No website-specific scraper is included; add a source adapter only after its URL, license or terms, robots policy, and permitted usage are confirmed.
+
+## Import review and future video recognition
+
+`ImportSession` stores file-level metadata and a hash. `ImportCandidate` stores a tentative rune match, detected fields, frame timestamp, confidence, status, and reviewer notes. The review screen supports matching unknown candidates, correcting rarity/enhancement/equipped state, accepting or rejecting them, and applying all accepted candidates idempotently.
+
+Video recognition still requires deliberately deferred work:
+
+- confirm supported capture formats and device resolutions;
+- define safe upload size, storage, cleanup, and privacy policies;
+- sample video frames and deduplicate near-identical frames;
+- build icon/text detection and OCR adapters with measured confidence;
+- create labeled fixtures across languages and game UI versions;
+- define ambiguity thresholds and never auto-accept low-confidence detections;
+- confirm any external model or service privacy terms before integration.
 
 ## Backup and restore
 

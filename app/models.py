@@ -6,6 +6,7 @@ from sqlalchemy import (
     Boolean,
     CheckConstraint,
     DateTime,
+    Float,
     ForeignKey,
     Integer,
     String,
@@ -39,6 +40,9 @@ class AccountProfile(TimestampMixin, Base):
     current_goal: Mapped[str | None] = mapped_column(String(200), nullable=True)
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
 
+    account_runes: Mapped[list[AccountRune]] = relationship(back_populates="account")
+    import_sessions: Mapped[list[ImportSession]] = relationship(back_populates="account")
+
 
 class Hero(TimestampMixin, Base):
     __tablename__ = "heroes"
@@ -54,29 +58,72 @@ class Hero(TimestampMixin, Base):
     builds: Mapped[list[Build]] = relationship(back_populates="hero")
 
 
-class Rune(TimestampMixin, Base):
-    __tablename__ = "runes"
+class RuneDefinition(TimestampMixin, Base):
+    __tablename__ = "rune_definitions"
     __table_args__ = (
         CheckConstraint(
             "category IN ('Enhancement', 'Ability', 'Blessing', 'Etched')",
-            name="ck_runes_category",
+            name="ck_rune_definitions_category",
         ),
-        UniqueConstraint("category", "name", name="uq_runes_category_name"),
+        UniqueConstraint("category", "canonical_name", name="uq_rune_definitions_category_name"),
+        UniqueConstraint("slug", name="uq_rune_definitions_slug"),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    name: Mapped[str] = mapped_column(String(120), index=True)
+    canonical_name: Mapped[str] = mapped_column(String(120), index=True)
+    slug: Mapped[str] = mapped_column(String(160), index=True)
     category: Mapped[str] = mapped_column(String(30), index=True)
+    description: Mapped[str | None] = mapped_column(Text, nullable=True)
+    icon_key: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    introduced_in_version: Mapped[str | None] = mapped_column(String(50), nullable=True)
+    deprecated_in_version: Mapped[str | None] = mapped_column(String(50), nullable=True)
+
+    tiers: Mapped[list[RuneTier]] = relationship(back_populates="rune_definition", cascade="all, delete-orphan")
+    account_runes: Mapped[list[AccountRune]] = relationship(back_populates="rune_definition")
+    import_candidates: Mapped[list[ImportCandidate]] = relationship(back_populates="rune_definition")
+
+
+class RuneTier(TimestampMixin, Base):
+    __tablename__ = "rune_tiers"
+    __table_args__ = (UniqueConstraint("rune_definition_id", "rarity", name="uq_rune_tiers_definition_rarity"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    rune_definition_id: Mapped[int] = mapped_column(ForeignKey("rune_definitions.id", ondelete="CASCADE"), index=True)
+    rarity: Mapped[str] = mapped_column(String(50))
+    effect_text: Mapped[str | None] = mapped_column(Text, nullable=True)
+    effect_data_json: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+    rune_definition: Mapped[RuneDefinition] = relationship(back_populates="tiers")
+
+
+class AccountRune(TimestampMixin, Base):
+    __tablename__ = "account_runes"
+    __table_args__ = (
+        UniqueConstraint(
+            "account_id",
+            "rune_definition_id",
+            "rarity",
+            "enhancement_level",
+            name="uq_account_runes_identity",
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    account_id: Mapped[int] = mapped_column(ForeignKey("account_profiles.id", ondelete="CASCADE"), index=True)
+    rune_definition_id: Mapped[int] = mapped_column(ForeignKey("rune_definitions.id", ondelete="RESTRICT"), index=True)
     rarity: Mapped[str] = mapped_column(String(50), index=True)
     enhancement_level: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     quantity: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
     equipped: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     equipped_slot: Mapped[str | None] = mapped_column(String(80), nullable=True)
-    effect_text: Mapped[str | None] = mapped_column(Text, nullable=True)
-    notes: Mapped[str | None] = mapped_column(Text, nullable=True)
     verified: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    detection_confidence: Mapped[float | None] = mapped_column(Float, nullable=True)
+    notes: Mapped[str | None] = mapped_column(Text, nullable=True)
 
-    build_links: Mapped[list[BuildRune]] = relationship(back_populates="rune", cascade="all, delete-orphan")
+    account: Mapped[AccountProfile] = relationship(back_populates="account_runes")
+    rune_definition: Mapped[RuneDefinition] = relationship(back_populates="account_runes")
+    build_links: Mapped[list[BuildRune]] = relationship(back_populates="account_rune", cascade="all, delete-orphan")
 
 
 class Equipment(TimestampMixin, Base):
@@ -147,11 +194,11 @@ class BuildRune(Base):
     __tablename__ = "build_runes"
 
     build_id: Mapped[int] = mapped_column(ForeignKey("builds.id", ondelete="CASCADE"), primary_key=True)
-    rune_id: Mapped[int] = mapped_column(ForeignKey("runes.id", ondelete="CASCADE"), primary_key=True)
+    account_rune_id: Mapped[int] = mapped_column(ForeignKey("account_runes.id", ondelete="CASCADE"), primary_key=True)
     slot_label: Mapped[str | None] = mapped_column(String(80), nullable=True)
 
     build: Mapped[Build] = relationship(back_populates="rune_links")
-    rune: Mapped[Rune] = relationship(back_populates="build_links")
+    account_rune: Mapped[AccountRune] = relationship(back_populates="build_links")
 
 
 class BuildEquipment(Base):
@@ -185,3 +232,44 @@ class BuildPet(Base):
 
     build: Mapped[Build] = relationship(back_populates="pet_links")
     pet: Mapped[Pet] = relationship(back_populates="build_links")
+
+
+class ImportSession(TimestampMixin, Base):
+    __tablename__ = "import_sessions"
+    __table_args__ = (
+        CheckConstraint("status IN ('pending', 'accepted', 'rejected', 'ambiguous')", name="ck_import_sessions_status"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    account_id: Mapped[int] = mapped_column(ForeignKey("account_profiles.id", ondelete="CASCADE"), index=True)
+    input_type: Mapped[str] = mapped_column(String(50))
+    original_filename: Mapped[str] = mapped_column(String(255))
+    file_hash: Mapped[str] = mapped_column(String(128), index=True)
+    status: Mapped[str] = mapped_column(String(20), default="pending", nullable=False)
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+
+    account: Mapped[AccountProfile] = relationship(back_populates="import_sessions")
+    candidates: Mapped[list[ImportCandidate]] = relationship(back_populates="import_session", cascade="all, delete-orphan")
+
+
+class ImportCandidate(TimestampMixin, Base):
+    __tablename__ = "import_candidates"
+    __table_args__ = (
+        CheckConstraint("status IN ('pending', 'accepted', 'rejected', 'ambiguous')", name="ck_import_candidates_status"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    import_session_id: Mapped[int] = mapped_column(ForeignKey("import_sessions.id", ondelete="CASCADE"), index=True)
+    rune_definition_id: Mapped[int | None] = mapped_column(ForeignKey("rune_definitions.id", ondelete="SET NULL"), nullable=True, index=True)
+    detected_name: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    detected_category: Mapped[str | None] = mapped_column(String(30), nullable=True)
+    detected_rarity: Mapped[str | None] = mapped_column(String(50), nullable=True)
+    detected_enhancement_level: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    detected_equipped: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+    confidence: Mapped[float | None] = mapped_column(Float, nullable=True)
+    frame_timestamp_ms: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    status: Mapped[str] = mapped_column(String(20), default="pending", nullable=False)
+    reviewer_notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+    import_session: Mapped[ImportSession] = relationship(back_populates="candidates")
+    rune_definition: Mapped[RuneDefinition | None] = relationship(back_populates="import_candidates")

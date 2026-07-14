@@ -9,8 +9,10 @@ from typing import Any
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session, joinedload
 
+from app.catalog_sources.base import CATALOG_SCHEMA_VERSION
 from app.models import (
     AccountProfile,
+    AccountRune,
     Build,
     BuildEquipment,
     BuildPet,
@@ -20,25 +22,16 @@ from app.models import (
     Hero,
     Pet,
     Relic,
-    Rune,
+    RuneDefinition,
+    RuneTier,
     RUNE_CATEGORIES,
 )
 
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 DEFAULT_SNAPSHOT_PATH = Path("shared/account_snapshot.json")
-TOP_LEVEL_KEYS = {"schema_version", "account_profile", "heroes", "equipment", "runes", "relics", "pets", "builds"}
-FORBIDDEN_KEYS = {
-    "database_url",
-    "file_path",
-    "local_path",
-    "ip_address",
-    "environment",
-    "credentials",
-    "token",
-    "password",
-    "git_config",
-}
+TOP_LEVEL_KEYS = {"schema_version", "catalog_schema_version", "account_profile", "heroes", "equipment", "account_runes", "relics", "pets", "builds"}
+FORBIDDEN_KEYS = {"database_url", "file_path", "local_path", "ip_address", "environment", "credentials", "token", "password", "git_config"}
 FORBIDDEN_VALUE_PATTERNS = (
     re.compile(r"[A-Za-z]:\\"),
     re.compile(r"/(?:Users|home|var|tmp)/", re.IGNORECASE),
@@ -70,111 +63,59 @@ def timestamps(item) -> dict[str, str]:
     return {"created_at": iso(item.created_at), "updated_at": iso(item.updated_at)}
 
 
+def slugify(value: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "-", value.lower()).strip("-") or "rune"
+
+
 def create_snapshot(db: Session) -> dict[str, Any]:
     profile = db.scalar(select(AccountProfile).order_by(AccountProfile.id).limit(1))
     heroes = db.scalars(select(Hero).order_by(Hero.name, Hero.id)).all()
     equipment = db.scalars(select(Equipment).order_by(Equipment.slot, Equipment.name, Equipment.id)).all()
-    runes = db.scalars(select(Rune).order_by(Rune.category, Rune.name, Rune.id)).all()
+    account_runes = db.scalars(
+        select(AccountRune)
+        .options(joinedload(AccountRune.rune_definition))
+        .join(AccountRune.rune_definition)
+        .order_by(RuneDefinition.slug, AccountRune.rarity, AccountRune.enhancement_level, AccountRune.id)
+    ).all()
     relics = db.scalars(select(Relic).order_by(Relic.name, Relic.id)).all()
     pets = db.scalars(select(Pet).order_by(Pet.name, Pet.id)).all()
     builds = db.scalars(
         select(Build)
         .options(
-            joinedload(Build.rune_links).joinedload(BuildRune.rune),
+            joinedload(Build.rune_links).joinedload(BuildRune.account_rune).joinedload(AccountRune.rune_definition),
             joinedload(Build.equipment_links).joinedload(BuildEquipment.equipment),
             joinedload(Build.relic_links).joinedload(BuildRelic.relic),
             joinedload(Build.pet_links).joinedload(BuildPet.pet),
         )
         .order_by(Build.name, Build.id)
     ).unique().all()
-
     return {
         "schema_version": SCHEMA_VERSION,
-        "account_profile": None
-        if profile is None
-        else {
-            "id": profile.id,
-            "display_name": profile.display_name,
-            "power": profile.power,
-            "current_goal": profile.current_goal,
-            "notes": profile.notes,
-            **timestamps(profile),
-        },
-        "heroes": [
+        "catalog_schema_version": CATALOG_SCHEMA_VERSION,
+        "account_profile": None if profile is None else {"id": profile.id, "display_name": profile.display_name, "power": profile.power, "current_goal": profile.current_goal, "notes": profile.notes, **timestamps(profile)},
+        "heroes": [{"id": item.id, "name": item.name, "level": item.level, "rarity": item.rarity, "stars": item.stars, "active": item.active, "notes": item.notes, **timestamps(item)} for item in heroes],
+        "equipment": [{"id": item.id, "name": item.name, "slot": item.slot, "set_name": item.set_name, "rarity": item.rarity, "enhancement_level": item.enhancement_level, "item_level": item.item_level, "equipped": item.equipped, "notes": item.notes, "verified": item.verified, **timestamps(item)} for item in equipment],
+        "account_runes": [
             {
                 "id": item.id,
-                "name": item.name,
-                "level": item.level,
-                "rarity": item.rarity,
-                "stars": item.stars,
-                "active": item.active,
-                "notes": item.notes,
-                **timestamps(item),
-            }
-            for item in heroes
-        ],
-        "equipment": [
-            {
-                "id": item.id,
-                "name": item.name,
-                "slot": item.slot,
-                "set_name": item.set_name,
-                "rarity": item.rarity,
-                "enhancement_level": item.enhancement_level,
-                "item_level": item.item_level,
-                "equipped": item.equipped,
-                "notes": item.notes,
-                "verified": item.verified,
-                **timestamps(item),
-            }
-            for item in equipment
-        ],
-        "runes": [
-            {
-                "id": item.id,
-                "name": item.name,
-                "category": item.category,
+                "account_id": item.account_id,
+                "rune_slug": item.rune_definition.slug,
+                "canonical_name": item.rune_definition.canonical_name,
+                "category": item.rune_definition.category,
                 "rarity": item.rarity,
                 "enhancement_level": item.enhancement_level,
                 "quantity": item.quantity,
                 "equipped": item.equipped,
                 "equipped_slot": item.equipped_slot,
-                "effect_text": item.effect_text,
-                "notes": item.notes,
                 "verified": item.verified,
+                "detection_confidence": item.detection_confidence,
+                "notes": item.notes,
                 **timestamps(item),
             }
-            for item in runes
+            for item in account_runes
         ],
-        "relics": [
-            {
-                "id": item.id,
-                "name": item.name,
-                "rarity": item.rarity,
-                "level": item.level,
-                "equipped": item.equipped,
-                "effect_text": item.effect_text,
-                "notes": item.notes,
-                "verified": item.verified,
-                **timestamps(item),
-            }
-            for item in relics
-        ],
-        "pets": [
-            {
-                "id": item.id,
-                "name": item.name,
-                "species": item.species,
-                "rarity": item.rarity,
-                "level": item.level,
-                "equipped": item.equipped,
-                "effect_text": item.effect_text,
-                "notes": item.notes,
-                "verified": item.verified,
-                **timestamps(item),
-            }
-            for item in pets
-        ],
+        "relics": [{"id": item.id, "name": item.name, "rarity": item.rarity, "level": item.level, "equipped": item.equipped, "effect_text": item.effect_text, "notes": item.notes, "verified": item.verified, **timestamps(item)} for item in relics],
+        "pets": [{"id": item.id, "name": item.name, "species": item.species, "rarity": item.rarity, "level": item.level, "equipped": item.equipped, "effect_text": item.effect_text, "notes": item.notes, "verified": item.verified, **timestamps(item)} for item in pets],
         "builds": [
             {
                 "id": item.id,
@@ -182,22 +123,10 @@ def create_snapshot(db: Session) -> dict[str, Any]:
                 "purpose": item.purpose,
                 "hero_id": item.hero_id,
                 "notes": item.notes,
-                "runes": [
-                    {"rune_id": link.rune_id, "slot_label": link.slot_label}
-                    for link in sorted(item.rune_links, key=lambda link: (link.slot_label or "", link.rune.name, link.rune_id))
-                ],
-                "equipment": [
-                    {"equipment_id": link.equipment_id, "slot_label": link.slot_label}
-                    for link in sorted(item.equipment_links, key=lambda link: (link.slot_label or "", link.equipment.name, link.equipment_id))
-                ],
-                "relics": [
-                    {"relic_id": link.relic_id, "slot_label": link.slot_label}
-                    for link in sorted(item.relic_links, key=lambda link: (link.slot_label or "", link.relic.name, link.relic_id))
-                ],
-                "pets": [
-                    {"pet_id": link.pet_id, "slot_label": link.slot_label}
-                    for link in sorted(item.pet_links, key=lambda link: (link.slot_label or "", link.pet.name, link.pet_id))
-                ],
+                "runes": [{"account_rune_id": link.account_rune_id, "slot_label": link.slot_label} for link in sorted(item.rune_links, key=lambda link: (link.slot_label or "", link.account_rune.rune_definition.slug, link.account_rune_id))],
+                "equipment": [{"equipment_id": link.equipment_id, "slot_label": link.slot_label} for link in sorted(item.equipment_links, key=lambda link: (link.slot_label or "", link.equipment.name, link.equipment_id))],
+                "relics": [{"relic_id": link.relic_id, "slot_label": link.slot_label} for link in sorted(item.relic_links, key=lambda link: (link.slot_label or "", link.relic.name, link.relic_id))],
+                "pets": [{"pet_id": link.pet_id, "slot_label": link.slot_label} for link in sorted(item.pet_links, key=lambda link: (link.slot_label or "", link.pet.name, link.pet_id))],
                 **timestamps(item),
             }
             for item in builds
@@ -206,8 +135,7 @@ def create_snapshot(db: Session) -> dict[str, Any]:
 
 
 def write_snapshot(db: Session, path: Path = DEFAULT_SNAPSHOT_PATH) -> bool:
-    payload = create_snapshot(db)
-    validate_snapshot(payload)
+    payload = validate_snapshot(create_snapshot(db))
     if path.exists():
         try:
             if json.loads(path.read_text(encoding="utf-8")) == payload:
@@ -219,25 +147,80 @@ def write_snapshot(db: Session, path: Path = DEFAULT_SNAPSHOT_PATH) -> bool:
     return True
 
 
+def upgrade_v1_snapshot(payload: dict[str, Any]) -> dict[str, Any]:
+    epoch = "1970-01-01T00:00:00Z"
+    old_runes = payload.get("runes", [])
+    profile = payload.get("account_profile") or {"id": 1, "display_name": "Local Account", "power": None, "current_goal": None, "notes": None, "created_at": epoch, "updated_at": epoch}
+    used_slugs: set[str] = set()
+    rune_id_map: dict[int, int] = {}
+    account_runes = []
+    for item in old_runes:
+        base = slugify(str(item.get("name") or "rune"))
+        slug = base if base not in used_slugs else f"{base}-{slugify(str(item.get('category') or 'rune'))}"
+        suffix = 2
+        while slug in used_slugs:
+            slug = f"{base}-{suffix}"
+            suffix += 1
+        used_slugs.add(slug)
+        old_id = int(item["id"])
+        rune_id_map[old_id] = old_id
+        account_runes.append(
+            {
+                "id": old_id,
+                "account_id": profile["id"],
+                "rune_slug": slug,
+                "canonical_name": item["name"],
+                "category": item["category"],
+                "rarity": item["rarity"],
+                "enhancement_level": item.get("enhancement_level", 0),
+                "quantity": item.get("quantity", 1),
+                "equipped": bool(item.get("equipped")),
+                "equipped_slot": item.get("equipped_slot"),
+                "verified": bool(item.get("verified")),
+                "detection_confidence": None,
+                "notes": item.get("notes"),
+                "_legacy_effect_text": item.get("effect_text"),
+                "created_at": item["created_at"],
+                "updated_at": item["updated_at"],
+            }
+        )
+    builds = []
+    for build in payload.get("builds", []):
+        converted = dict(build)
+        converted["runes"] = [{"account_rune_id": rune_id_map[link["rune_id"]], "slot_label": link.get("slot_label")} for link in build.get("runes", [])]
+        builds.append(converted)
+    return {
+        "schema_version": SCHEMA_VERSION,
+        "catalog_schema_version": CATALOG_SCHEMA_VERSION,
+        "account_profile": profile,
+        "heroes": payload.get("heroes", []),
+        "equipment": payload.get("equipment", []),
+        "account_runes": account_runes,
+        "relics": payload.get("relics", []),
+        "pets": payload.get("pets", []),
+        "builds": builds,
+    }
+
+
 def validate_snapshot(payload: Any) -> dict[str, Any]:
     if not isinstance(payload, dict):
         raise SnapshotValidationError("Snapshot root must be a JSON object.")
+    if payload.get("schema_version") == 1:
+        payload = upgrade_v1_snapshot(payload)
     if set(payload) != TOP_LEVEL_KEYS:
-        missing = sorted(TOP_LEVEL_KEYS - set(payload))
-        extra = sorted(set(payload) - TOP_LEVEL_KEYS)
-        raise SnapshotValidationError(f"Invalid top-level keys. Missing: {missing}; extra: {extra}")
-    if payload["schema_version"] != SCHEMA_VERSION:
-        raise SnapshotValidationError(f"Unsupported schema_version: {payload['schema_version']}")
-    for key in ("heroes", "equipment", "runes", "relics", "pets", "builds"):
+        raise SnapshotValidationError(f"Invalid snapshot keys. Expected: {sorted(TOP_LEVEL_KEYS)}")
+    if payload["schema_version"] != SCHEMA_VERSION or payload["catalog_schema_version"] != CATALOG_SCHEMA_VERSION:
+        raise SnapshotValidationError("Unsupported snapshot or catalog schema version.")
+    for key in ("heroes", "equipment", "account_runes", "relics", "pets", "builds"):
         if not isinstance(payload[key], list):
             raise SnapshotValidationError(f"{key} must be an array.")
     profile = payload["account_profile"]
     if profile is not None:
-        required_profile = {"id", "display_name", "power", "current_goal", "notes", "created_at", "updated_at"}
-        if not isinstance(profile, dict) or required_profile - set(profile) or not profile.get("display_name"):
+        required = {"id", "display_name", "power", "current_goal", "notes", "created_at", "updated_at"}
+        if not isinstance(profile, dict) or required - set(profile) or not profile.get("display_name"):
             raise SnapshotValidationError("account_profile must be null or a complete profile object.")
-        parse_datetime(profile.get("created_at"))
-        parse_datetime(profile.get("updated_at"))
+        parse_datetime(profile["created_at"])
+        parse_datetime(profile["updated_at"])
 
     def walk(value: Any) -> None:
         if isinstance(value, dict):
@@ -250,87 +233,75 @@ def validate_snapshot(payload: Any) -> dict[str, Any]:
             for nested in value:
                 walk(nested)
         elif isinstance(value, str) and any(pattern.search(value) for pattern in FORBIDDEN_VALUE_PATTERNS):
-            raise SnapshotValidationError("Snapshot contains a prohibited path, address, connection string, or credential-like value.")
+            raise SnapshotValidationError("Snapshot contains a prohibited local or credential-like value.")
 
     walk(payload)
-    required_fields = {
+    required_by_group = {
         "heroes": {"id", "name", "level", "rarity", "stars", "active", "notes", "created_at", "updated_at"},
         "equipment": {"id", "name", "slot", "set_name", "rarity", "enhancement_level", "item_level", "equipped", "notes", "verified", "created_at", "updated_at"},
-        "runes": {"id", "name", "category", "rarity", "enhancement_level", "quantity", "equipped", "equipped_slot", "effect_text", "notes", "verified", "created_at", "updated_at"},
+        "account_runes": {"id", "account_id", "rune_slug", "canonical_name", "category", "rarity", "enhancement_level", "quantity", "equipped", "equipped_slot", "verified", "detection_confidence", "notes", "created_at", "updated_at"},
         "relics": {"id", "name", "rarity", "level", "equipped", "effect_text", "notes", "verified", "created_at", "updated_at"},
         "pets": {"id", "name", "species", "rarity", "level", "equipped", "effect_text", "notes", "verified", "created_at", "updated_at"},
         "builds": {"id", "name", "purpose", "hero_id", "notes", "runes", "equipment", "relics", "pets", "created_at", "updated_at"},
     }
-    for group in ("heroes", "equipment", "runes", "relics", "pets", "builds"):
+    for group, required in required_by_group.items():
         ids: set[int] = set()
         for item in payload[group]:
-            if not isinstance(item, dict) or not isinstance(item.get("id"), int) or not item.get("name"):
-                raise SnapshotValidationError(f"Every {group} item needs an integer id and non-empty name.")
-            missing = required_fields[group] - set(item)
-            if missing:
-                raise SnapshotValidationError(f"{group} item {item['id']} is missing fields: {sorted(missing)}")
+            if not isinstance(item, dict) or not isinstance(item.get("id"), int) or not item.get("name") and group != "account_runes":
+                raise SnapshotValidationError(f"Invalid item in {group}.")
+            if required - set(item):
+                raise SnapshotValidationError(f"{group} item is missing fields: {sorted(required - set(item))}")
             if item["id"] in ids:
                 raise SnapshotValidationError(f"Duplicate id in {group}: {item['id']}")
             ids.add(item["id"])
-            parse_datetime(item.get("created_at"))
-            parse_datetime(item.get("updated_at"))
-    for rune in payload["runes"]:
-        if rune.get("category") not in RUNE_CATEGORIES:
-            raise SnapshotValidationError(f"Invalid rune category: {rune.get('category')}")
+            parse_datetime(item["created_at"])
+            parse_datetime(item["updated_at"])
+    for item in payload["account_runes"]:
+        if not item["rune_slug"] or not item["canonical_name"] or item["category"] not in RUNE_CATEGORIES or not item["rarity"]:
+            raise SnapshotValidationError("Invalid account rune catalog reference.")
+    if payload["account_runes"] and profile is None:
+        raise SnapshotValidationError("Snapshots with account runes require an account profile.")
+    if profile and any(item["account_id"] != profile["id"] for item in payload["account_runes"]):
+        raise SnapshotValidationError("Account rune account_id must match account_profile.id.")
     hero_ids = {item["id"] for item in payload["heroes"]}
-    rune_ids = {item["id"] for item in payload["runes"]}
+    account_rune_ids = {item["id"] for item in payload["account_runes"]}
     equipment_ids = {item["id"] for item in payload["equipment"]}
     relic_ids = {item["id"] for item in payload["relics"]}
     pet_ids = {item["id"] for item in payload["pets"]}
+    specs = (("runes", "account_rune_id", account_rune_ids), ("equipment", "equipment_id", equipment_ids), ("relics", "relic_id", relic_ids), ("pets", "pet_id", pet_ids))
     for build in payload["builds"]:
-        if build.get("hero_id") not in hero_ids:
+        if build["hero_id"] not in hero_ids:
             raise SnapshotValidationError(f"Build {build['name']} references an unknown hero.")
-        references = (
-            ("runes", "rune_id", rune_ids),
-            ("equipment", "equipment_id", equipment_ids),
-            ("relics", "relic_id", relic_ids),
-            ("pets", "pet_id", pet_ids),
-        )
-        for key, id_key, valid_ids in references:
-            if not isinstance(build.get(key), list):
-                raise SnapshotValidationError(f"Build {build['name']} field {key} must be an array.")
-            if any(not isinstance(link, dict) or link.get(id_key) not in valid_ids for link in build[key]):
+        for key, id_key, valid_ids in specs:
+            if not isinstance(build[key], list) or any(not isinstance(link, dict) or link.get(id_key) not in valid_ids for link in build[key]):
                 raise SnapshotValidationError(f"Build {build['name']} has an invalid {key} reference.")
     return payload
 
 
 def load_snapshot(path: Path) -> dict[str, Any]:
     try:
-        payload = json.loads(path.read_text(encoding="utf-8"))
+        return validate_snapshot(json.loads(path.read_text(encoding="utf-8")))
     except (OSError, json.JSONDecodeError) as exc:
         raise SnapshotValidationError(f"Cannot read valid JSON from {path}: {exc}") from exc
-    return validate_snapshot(payload)
 
 
 def import_snapshot(db: Session, payload: dict[str, Any], dry_run: bool = False) -> dict[str, int]:
     payload = validate_snapshot(payload)
-    counts = {key: len(payload[key]) for key in ("heroes", "equipment", "runes", "relics", "pets", "builds")}
+    counts = {key: len(payload[key]) for key in ("heroes", "equipment", "account_runes", "relics", "pets", "builds")}
     counts["account_profiles"] = 1 if payload["account_profile"] else 0
     if dry_run:
         return counts
-
-    for model in (BuildRune, BuildEquipment, BuildRelic, BuildPet, Build, Rune, Equipment, Relic, Pet, Hero, AccountProfile):
+    for model in (BuildRune, BuildEquipment, BuildRelic, BuildPet, Build, AccountRune, Equipment, Relic, Pet, Hero, AccountProfile):
         db.execute(delete(model))
 
     def common(item: dict[str, Any]) -> dict[str, Any]:
-        return {
-            "id": item["id"],
-            "created_at": parse_datetime(item["created_at"]),
-            "updated_at": parse_datetime(item["updated_at"]),
-        }
+        return {"id": item["id"], "created_at": parse_datetime(item["created_at"]), "updated_at": parse_datetime(item["updated_at"])}
 
     profile = payload["account_profile"]
     if profile:
         db.add(AccountProfile(**common(profile), display_name=profile["display_name"], power=profile.get("power"), current_goal=profile.get("current_goal"), notes=profile.get("notes")))
     for item in payload["heroes"]:
         db.add(Hero(**common(item), name=item["name"], level=item.get("level"), rarity=item.get("rarity"), stars=item.get("stars"), active=bool(item.get("active")), notes=item.get("notes")))
-    for item in payload["runes"]:
-        db.add(Rune(**common(item), name=item["name"], category=item["category"], rarity=item["rarity"], enhancement_level=item.get("enhancement_level", 0), quantity=item.get("quantity", 1), equipped=bool(item.get("equipped")), equipped_slot=item.get("equipped_slot"), effect_text=item.get("effect_text"), notes=item.get("notes"), verified=bool(item.get("verified"))))
     for item in payload["equipment"]:
         db.add(Equipment(**common(item), name=item["name"], slot=item["slot"], set_name=item.get("set_name"), rarity=item["rarity"], enhancement_level=item.get("enhancement_level", 0), item_level=item.get("item_level"), equipped=bool(item.get("equipped")), notes=item.get("notes"), verified=bool(item.get("verified"))))
     for item in payload["relics"]:
@@ -338,9 +309,23 @@ def import_snapshot(db: Session, payload: dict[str, Any], dry_run: bool = False)
     for item in payload["pets"]:
         db.add(Pet(**common(item), name=item["name"], species=item.get("species"), rarity=item.get("rarity"), level=item.get("level"), equipped=bool(item.get("equipped")), effect_text=item.get("effect_text"), notes=item.get("notes"), verified=bool(item.get("verified"))))
     db.flush()
+    definitions = {item.slug: item for item in db.scalars(select(RuneDefinition)).all()}
+    for item in payload["account_runes"]:
+        definition = definitions.get(item["rune_slug"])
+        if definition is None:
+            definition = RuneDefinition(slug=item["rune_slug"], canonical_name=item["canonical_name"], category=item["category"], active=True)
+            db.add(definition)
+            db.flush()
+            definitions[definition.slug] = definition
+        elif definition.canonical_name != item["canonical_name"] or definition.category != item["category"]:
+            raise SnapshotValidationError(f"Catalog slug conflict during import: {item['rune_slug']}")
+        if item.get("_legacy_effect_text") and not db.scalar(select(RuneTier).where(RuneTier.rune_definition_id == definition.id, RuneTier.rarity == item["rarity"])):
+            db.add(RuneTier(rune_definition_id=definition.id, rarity=item["rarity"], effect_text=item["_legacy_effect_text"]))
+        db.add(AccountRune(**common(item), account_id=item["account_id"], rune_definition_id=definition.id, rarity=item["rarity"], enhancement_level=item.get("enhancement_level", 0), quantity=item.get("quantity", 1), equipped=bool(item.get("equipped")), equipped_slot=item.get("equipped_slot"), verified=bool(item.get("verified")), detection_confidence=item.get("detection_confidence"), notes=item.get("notes")))
+    db.flush()
     for item in payload["builds"]:
         build = Build(**common(item), name=item["name"], purpose=item["purpose"], hero_id=item["hero_id"], notes=item.get("notes"))
-        build.rune_links = [BuildRune(rune_id=link["rune_id"], slot_label=link.get("slot_label")) for link in item["runes"]]
+        build.rune_links = [BuildRune(account_rune_id=link["account_rune_id"], slot_label=link.get("slot_label")) for link in item["runes"]]
         build.equipment_links = [BuildEquipment(equipment_id=link["equipment_id"], slot_label=link.get("slot_label")) for link in item["equipment"]]
         build.relic_links = [BuildRelic(relic_id=link["relic_id"], slot_label=link.get("slot_label")) for link in item["relics"]]
         build.pet_links = [BuildPet(pet_id=link["pet_id"], slot_label=link.get("slot_label")) for link in item["pets"]]

@@ -14,6 +14,7 @@ class Settings:
     database_url: str = os.getenv("DATABASE_URL", "sqlite:///./archero_armory.db")
     host: str = os.getenv("HOST", "0.0.0.0")
     port: int = int(os.getenv("PORT", "8092"))
+    catalog_admin_enabled: bool = os.getenv("CATALOG_ADMIN", "false").lower() in {"1", "true", "yes", "on"}
 
     @property
     def safe_database_label(self) -> str:

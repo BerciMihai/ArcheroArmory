@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from app.database import Base, get_db
 from app.main import app
-from app.models import Hero
+from app.models import AccountProfile, Hero
 
 
 @pytest.fixture
@@ -16,6 +16,8 @@ def db_session(tmp_path) -> Generator[Session, None, None]:
     Base.metadata.create_all(engine)
     session_factory = sessionmaker(bind=engine, expire_on_commit=False)
     with session_factory() as db:
+        account = AccountProfile(display_name="Test Account")
+        db.add(account)
         db.add(Hero(name="Thor", active=True))
         db.commit()
         yield db
