@@ -96,6 +96,12 @@ class RuneDefinition(TimestampMixin, Base):
     effect_data_status: Mapped[str] = mapped_column(String(40), default="pending_detailed_import", nullable=False, index=True)
 
     tiers: Mapped[list[RuneTier]] = relationship(back_populates="rune_definition", cascade="all, delete-orphan")
+    enchantments: Mapped[list[RuneEnchantment]] = relationship(
+        back_populates="rune_definition", cascade="all, delete-orphan"
+    )
+    icon_metadata: Mapped[RuneIconMetadata | None] = relationship(
+        back_populates="rune_definition", cascade="all, delete-orphan", uselist=False
+    )
     aliases: Mapped[list[RuneAlias]] = relationship(back_populates="rune_definition", cascade="all, delete-orphan")
     source_records: Mapped[list[CatalogSourceRecord]] = relationship(back_populates="rune_definition")
     conflicts: Mapped[list[CatalogConflict]] = relationship(back_populates="rune_definition")
@@ -132,6 +138,78 @@ class RuneAlias(TimestampMixin, Base):
     language: Mapped[str | None] = mapped_column(String(20), nullable=True)
 
     rune_definition: Mapped[RuneDefinition] = relationship(back_populates="aliases")
+
+
+class RuneBaseStat(TimestampMixin, Base):
+    __tablename__ = "rune_base_stats"
+    __table_args__ = (
+        CheckConstraint(
+            "category IN ('Enhancement', 'Ability', 'Blessing', 'Etched')",
+            name="ck_rune_base_stats_category",
+        ),
+        UniqueConstraint("category", "rarity", "stat_name", name="uq_rune_base_stats_identity"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    category: Mapped[str] = mapped_column(String(30), index=True)
+    rarity: Mapped[str] = mapped_column(String(50), index=True)
+    stat_name: Mapped[str] = mapped_column(String(100))
+    value: Mapped[float] = mapped_column(Float)
+    unit: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    source_record_id: Mapped[int | None] = mapped_column(
+        ForeignKey("catalog_source_records.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+
+    source_record: Mapped[CatalogSourceRecord | None] = relationship(foreign_keys=[source_record_id])
+
+
+class RuneEnchantment(TimestampMixin, Base):
+    __tablename__ = "rune_enchantments"
+    __table_args__ = (
+        CheckConstraint(
+            "category IN ('Enhancement', 'Ability', 'Blessing', 'Etched')",
+            name="ck_rune_enchantments_category",
+        ),
+        UniqueConstraint("source_cell_id", name="uq_rune_enchantments_source_cell"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    rune_definition_id: Mapped[int | None] = mapped_column(
+        ForeignKey("rune_definitions.id", ondelete="CASCADE"), nullable=True, index=True
+    )
+    category: Mapped[str] = mapped_column(String(30), index=True)
+    tier_label: Mapped[str] = mapped_column(String(50), index=True)
+    effect_text: Mapped[str] = mapped_column(Text)
+    structured_effect_json: Mapped[str | None] = mapped_column(Text, nullable=True)
+    source_record_id: Mapped[int | None] = mapped_column(
+        ForeignKey("catalog_source_records.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    source_name: Mapped[str] = mapped_column(String(160))
+    source_cell_id: Mapped[str] = mapped_column(String(240))
+
+    rune_definition: Mapped[RuneDefinition | None] = relationship(back_populates="enchantments")
+    source_record: Mapped[CatalogSourceRecord | None] = relationship(foreign_keys=[source_record_id])
+
+
+class RuneIconMetadata(TimestampMixin, Base):
+    __tablename__ = "rune_icon_metadata"
+    __table_args__ = (UniqueConstraint("rune_definition_id", name="uq_rune_icon_metadata_definition"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    rune_definition_id: Mapped[int] = mapped_column(
+        ForeignKey("rune_definitions.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    status: Mapped[str] = mapped_column(String(50), nullable=False)
+    relative_filename: Mapped[str | None] = mapped_column(String(300), nullable=True)
+    sha256: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
+    perceptual_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    width: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    height: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    mime_type: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    archive_sha256: Mapped[str] = mapped_column(String(64), nullable=False)
+    source_page_reference: Mapped[str] = mapped_column(String(300), nullable=False)
+
+    rune_definition: Mapped[RuneDefinition] = relationship(back_populates="icon_metadata")
 
 
 class CatalogSource(TimestampMixin, Base):

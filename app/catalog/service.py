@@ -17,7 +17,9 @@ from app.models import (
     CatalogSource,
     CatalogSourceRecord,
     RuneAlias,
+    RuneBaseStat,
     RuneDefinition,
+    RuneEnchantment,
     RuneTier,
 )
 
@@ -557,22 +559,75 @@ def catalog_dict(db: Session, source: SourceMetadata | None = None) -> dict:
         select(RuneDefinition)
         .options(
             joinedload(RuneDefinition.tiers),
+            joinedload(RuneDefinition.tiers).joinedload(RuneTier.source_records),
             joinedload(RuneDefinition.aliases),
+            joinedload(RuneDefinition.enchantments),
+            joinedload(RuneDefinition.icon_metadata),
             joinedload(RuneDefinition.source_records).joinedload(CatalogSourceRecord.catalog_source),
         )
         .order_by(RuneDefinition.category, RuneDefinition.slug)
     ).unique().all()
+    base_stats = db.scalars(select(RuneBaseStat).order_by(RuneBaseStat.category, RuneBaseStat.rarity, RuneBaseStat.stat_name)).all()
+    enchantments = db.scalars(
+        select(RuneEnchantment)
+        .options(joinedload(RuneEnchantment.rune_definition))
+        .order_by(RuneEnchantment.category, RuneEnchantment.source_cell_id)
+    ).all()
+    game_vault_source = db.scalar(select(CatalogSource).where(CatalogSource.slug == "game-vault"))
+
+    def source_payload_for_tier(tier: RuneTier) -> dict:
+        records = sorted(
+            [record for record in tier.source_records if record.observed and record.source_revision],
+            key=lambda record: (record.catalog_source_id, record.content_hash),
+        )
+        if not records:
+            return {}
+        try:
+            payload = json.loads(records[0].normalized_payload_json)
+        except json.JSONDecodeError:
+            payload = {}
+        return {
+            "source_effect_text": records[0].source_effect_text,
+            "source_section": payload.get("source_section"),
+            "source_cell_id": payload.get("source_cell_id"),
+            "source_revision": records[0].source_revision,
+            "verification_status": payload.get("verification_status", "single_source"),
+        }
+
+    source_metadata = {
+        "name": game_vault_source.name if game_vault_source else "ArcheroArmory normalized catalog",
+        "slug": game_vault_source.slug if game_vault_source else "archeroarmory-normalized",
+        "source_type": game_vault_source.source_type if game_vault_source else "manual_json",
+        "attribution": game_vault_source.attribution_text if game_vault_source else "Compiled attribution is listed per rune definition.",
+        "source_url": game_vault_source.base_url if game_vault_source else None,
+        "source_revision": None,
+        "source_revision_timestamp": None,
+        "import_mode": None,
+        "automated_fetch_performed": False,
+        "archive_sha256": None,
+        "importer_version": None,
+    }
+    if game_vault_source:
+        record = db.scalar(
+            select(CatalogSourceRecord)
+            .where(CatalogSourceRecord.catalog_source_id == game_vault_source.id, CatalogSourceRecord.source_revision.is_not(None))
+            .order_by(CatalogSourceRecord.id)
+        )
+        source_metadata["source_revision"] = record.source_revision if record else None
+        source_metadata["source_revision_timestamp"] = record.source_last_edited.isoformat() + "Z" if record and record.source_last_edited else None
+        try:
+            safe_config = json.loads(game_vault_source.adapter_config_json or "{}")
+        except json.JSONDecodeError:
+            safe_config = {}
+        for key in ("import_mode", "automated_fetch_performed", "archive_sha256", "source_revision_timestamp"):
+            if key in safe_config:
+                source_metadata[key] = safe_config[key]
+        source_metadata["importer_version"] = "1.0"
+
     return {
         "schema_version": CATALOG_SCHEMA_VERSION,
-        "source": {
-            "name": "ArcheroArmory normalized catalog",
-            "slug": "archeroarmory-normalized",
-            "source_type": "manual_json",
-            "attribution": "Compiled attribution is listed per rune definition.",
-            "source_url": None,
-            "synchronized_at": None,
-            "adapter_version": "2.0",
-        },
+        "catalog_content_version": "game-vault-offline-1",
+        "source": source_metadata,
         "runes": [
             {
                 "canonical_name": item.canonical_name,
@@ -593,6 +648,7 @@ def catalog_dict(db: Session, source: SourceMetadata | None = None) -> dict:
                         "rarity": tier.rarity,
                         "effect_text": tier.effect_text,
                         "structured_effect_json": json.loads(tier.structured_effect_json) if tier.structured_effect_json else None,
+                        **source_payload_for_tier(tier),
                     }
                     for tier in sorted(item.tiers, key=lambda value: value.rarity.casefold())
                 ],
@@ -613,8 +669,33 @@ def catalog_dict(db: Session, source: SourceMetadata | None = None) -> dict:
                         }.items()
                     )
                 },
+                "icon_status": item.icon_metadata.status if item.icon_metadata else "not_indexed",
             }
             for item in definitions
+        ],
+        "base_stats": [
+            {
+                "category": item.category,
+                "rarity": item.rarity,
+                "stat_name": item.stat_name,
+                "value": item.value,
+                "unit": item.unit,
+            }
+            for item in base_stats
+        ],
+        "enchantments": [
+            {
+                "rune_slug": item.rune_definition.slug if item.rune_definition else None,
+                "category": item.category,
+                "tier_label": item.tier_label,
+                "effect_text": item.effect_text,
+                "structured_effect_json": json.loads(item.structured_effect_json) if item.structured_effect_json else None,
+                "source_name": item.source_name,
+                "source_cell_id": item.source_cell_id,
+                "source_revision": "1848",
+                "verification_status": "single_source",
+            }
+            for item in enchantments
         ],
     }
 

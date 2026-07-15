@@ -12,6 +12,8 @@ Implemented:
 - global `RuneDefinition` and rarity-specific `RuneTier` catalog records;
 - account-owned `AccountRune` records that reference stable catalog definitions;
 - normalized, version-controlled catalog data in `catalog/runes.json`;
+- complete offline Game Vault catalog data: 46 definitions, 295 tier/effect cells, 40 category base stats, 216 enchantments, and icon availability metadata;
+- transactional `import_game_vault_offline` dry-run/apply workflow with strict count validation and idempotency;
 - idempotent source synchronization with content hashes, provenance, dry-run/apply modes, aliases, attribution, and conflict review;
 - `CatalogSource`, `CatalogSourceRecord`, and `CatalogConflict` administration pages;
 - verification states (`single_source`, `corroborated`, and reserved `in_game_verified`);
@@ -55,7 +57,9 @@ FastAPI routes + HTMX write flows
        +-- Jinja2 templates / Bootstrap 5
        +-- Pydantic server-side form validation
        +-- SQLAlchemy domain models
-       |       +-- Global catalog: RuneDefinition -> RuneTier
+       |       +-- Global catalog: RuneDefinition -> RuneTier / RuneEnchantment
+       |       +-- Category facts: RuneBaseStat
+       |       +-- Local icon index: RuneIconMetadata (no image blobs)
        |       +-- Account inventory: AccountRune -> RuneDefinition
        |       +-- Import review: ImportSession -> ImportCandidate
        |       `-- Saved builds -> owned AccountRune entries
@@ -151,6 +155,8 @@ python -m alembic check
 ```
 
 Migration `20260714_0002` moves the application from the original generic demo schema to dedicated Archero 2 tables. Migration `20260714_0003` separates global rune definitions and tiers from account-owned runes, migrates every existing rune, and rewires build associations to `AccountRune`. Published legacy tables remain available for validated downgrade/recovery and are not used by the live application.
+
+Migration `20260715_0006` adds separate tables for category base stats, rune/category enchantments, and the local icon metadata index. It does not store image blobs or absolute paths.
 
 Normal startup never seeds or changes account records. Thor is inserted once by the v2 database migration because it is the only confirmed active hero.
 
@@ -253,7 +259,25 @@ The catalog and account inventory are intentionally different:
 - **Import Candidates** are untrusted observations awaiting review. They do not enter inventory until matched, corrected, accepted, and explicitly applied.
 - **Saved Builds** reference owned `AccountRune` rows, never global definitions directly.
 
-Supported source types in the registry are `official`, `fan_database`, `wiki`, `community`, and `manual_json`. Only `manual_json` has an enabled adapter today. No source URL has been approved, so there is intentionally no website-specific production adapter and no HTML scraper.
+Supported source types in the registry are `official`, `fan_database`, `wiki`, `community`, and `manual_json`. There is no live Game Vault adapter and no HTML scraper. The Game Vault catalog was imported from user-supplied offline archives without network access; only normalized facts and source attribution are published.
+
+Offline Game Vault dry-run:
+
+```powershell
+python -m app.catalog.import_game_vault_offline `
+  --candidates catalog/bootstrap/game_vault_offline_candidates_1848.json `
+  --dry-run
+```
+
+Explicit transactional apply:
+
+```powershell
+python -m app.catalog.import_game_vault_offline `
+  --candidates catalog/bootstrap/game_vault_offline_candidates_1848.json `
+  --apply
+```
+
+Create a SQLite backup and run `python -m alembic upgrade head` before applying. The command never performs network access, validates the complete 46/295/40/216 dataset before writes, rolls back on failure, preserves account/build associations, and is idempotent. See `docs/sources/game-vault-catalog-import.md`.
 
 List configured sources:
 

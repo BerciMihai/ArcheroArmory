@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}{{ definition.canonical_name }} · Rune Catalog{% endblock %}
+{% block page_title %}Rune Catalog{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+  <div class="d-flex gap-3 align-items-center">
+    <span class="catalog-icon catalog-icon-lg"><i class="bi {% if definition.icon_metadata and definition.icon_metadata.status == 'available' %}bi-gem{% else %}bi-image-alt{% endif %}"></i></span>
+    <div><span class="eyebrow">{{ definition.category }}</span><h2 class="mb-1">{{ definition.canonical_name }}</h2><span class="badge text-bg-dark border">{{ definition.verification_status|replace('_', ' ') }}</span></div>
+  </div>
+  <div class="d-flex gap-2"><a class="btn btn-outline-light" href="/rune-catalog">Back to catalog</a><button class="btn btn-accent" hx-get="/rune-catalog/{{ definition.id }}/add" hx-target="#catalog-detail-editor" type="button">Add to My Runes</button></div>
+</div>
+<div id="catalog-detail-editor" class="mb-4"></div>
+{% if not definition.icon_metadata or definition.icon_metadata.status != 'available' %}<div class="alert alert-secondary"><i class="bi bi-image-alt" aria-hidden="true"></i> Icon unavailable in the offline source archive{% if definition.slug == 'echo-scythe' %}: Echo Scythe was saved without a recoverable image reference{% endif %}.</div>{% endif %}
+<div class="row g-4">
+  <div class="col-xl-8">
+    <section class="panel mb-4"><h3 class="h5">Normal rarity effects</h3><div class="tier-list mt-3">{% for tier in definition.tiers|sort(attribute='rarity') %}<div><strong>{{ tier.rarity }}</strong><span class="preserve-lines">{{ tier.effect_text }}</span></div>{% else %}<p class="text-secondary mb-0">No tier effects recorded.</p>{% endfor %}</div></section>
+    <section class="panel"><h3 class="h5">Rune enchantments</h3><div class="tier-list mt-3">{% for item in definition.enchantments|sort(attribute='tier_label') %}<div><strong>{{ item.tier_label }}</strong><span class="preserve-lines">{{ item.effect_text }}</span></div>{% else %}<p class="text-secondary mb-0">No rune-specific enchantments recorded.</p>{% endfor %}</div></section>
+  </div>
+  <div class="col-xl-4">
+    <section class="panel mb-4"><h3 class="h5">Catalog identity</h3><dl class="small mb-0"><dt>Slug</dt><dd>{{ definition.slug }}</dd><dt>Aliases</dt><dd>{{ definition.aliases|map(attribute='alias')|join(', ') or 'None' }}</dd><dt>Icon</dt><dd>{{ definition.icon_metadata.status|replace('_',' ') if definition.icon_metadata else 'not indexed' }}</dd><dt>Source</dt><dd>{% set records=definition.source_records|selectattr('observed')|list %}{{ records[0].catalog_source.attribution_text if records else 'No attribution' }}</dd><dt>Revision</dt><dd>{{ records[0].source_revision if records else 'Unknown' }}</dd></dl></section>
+    <section class="panel mb-4"><h3 class="h5">Category base stats</h3><div class="tier-list mt-3">{% for item in base_stats %}<div><strong>{{ item.rarity }}</strong><span>{{ item.stat_name }} {{ '%g'|format(item.value) }}{{ item.unit or '' }}</span></div>{% else %}<p class="text-secondary mb-0">No category base stats recorded.</p>{% endfor %}</div></section>
+    <section class="panel"><h3 class="h5">Category enchantments</h3><div class="tier-list mt-3">{% for item in category_enchantments %}<div><strong>{{ item.tier_label }}</strong><span class="preserve-lines">{{ item.effect_text }}</span></div>{% else %}<p class="text-secondary mb-0">No category-wide enchantments recorded.</p>{% endfor %}</div></section>
+  </div>
+</div>
+{% set conflicts=definition.conflicts|selectattr('status','equalto','open')|list %}{% if conflicts %}<div class="alert alert-warning mt-4">This rune has {{ conflicts|length }} unresolved catalog conflict(s). Review them before trusting conflicting values.</div>{% endif %}
+{% endblock %}

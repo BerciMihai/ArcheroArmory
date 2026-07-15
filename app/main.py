@@ -33,7 +33,9 @@ from app.models import (
     ImportSession,
     Pet,
     Relic,
+    RuneBaseStat,
     RuneDefinition,
+    RuneEnchantment,
     RuneTier,
     CATALOG_CONFLICT_RESOLUTIONS,
     CATALOG_VERIFICATION_STATUSES,
@@ -302,6 +304,8 @@ def catalog_query(category: str, q: str, rarity: str, active: str, verification:
     statement = select(RuneDefinition).options(
         joinedload(RuneDefinition.tiers),
         joinedload(RuneDefinition.aliases),
+        joinedload(RuneDefinition.enchantments),
+        joinedload(RuneDefinition.icon_metadata),
         joinedload(RuneDefinition.source_records).joinedload(CatalogSourceRecord.catalog_source),
         joinedload(RuneDefinition.conflicts),
     )
@@ -334,6 +338,42 @@ def catalog_page(request: Request, category: str = "", q: str = "", rarity: str 
 def catalog_list(request: Request, category: str = "", q: str = "", rarity: str = "", active: str = "", verification: str = "", source: str = "", effects: str = "show", db: Session = Depends(get_db)):
     definitions = db.scalars(catalog_query(category, q, rarity, active, verification, source)).unique().all()
     return render(request, "partials/catalog_results.html", "catalog", definitions=definitions, show_effects=effects != "hide", catalog_admin=settings.catalog_admin_enabled)
+
+
+@app.get("/rune-catalog/{definition_id}", response_class=HTMLResponse)
+def catalog_detail(definition_id: int, request: Request, db: Session = Depends(get_db)):
+    definition = db.scalar(
+        select(RuneDefinition)
+        .options(
+            joinedload(RuneDefinition.tiers).joinedload(RuneTier.source_records),
+            joinedload(RuneDefinition.aliases),
+            joinedload(RuneDefinition.enchantments),
+            joinedload(RuneDefinition.icon_metadata),
+            joinedload(RuneDefinition.source_records).joinedload(CatalogSourceRecord.catalog_source),
+            joinedload(RuneDefinition.conflicts),
+        )
+        .where(RuneDefinition.id == definition_id)
+    )
+    if not definition:
+        raise HTTPException(status_code=404)
+    base_stats = db.scalars(
+        select(RuneBaseStat)
+        .where(RuneBaseStat.category == definition.category)
+        .order_by(RuneBaseStat.rarity, RuneBaseStat.stat_name)
+    ).all()
+    category_enchantments = db.scalars(
+        select(RuneEnchantment)
+        .where(RuneEnchantment.category == definition.category, RuneEnchantment.rune_definition_id.is_(None))
+        .order_by(RuneEnchantment.tier_label)
+    ).all()
+    return render(
+        request,
+        "catalog_detail.html",
+        "catalog",
+        definition=definition,
+        base_stats=base_stats,
+        category_enchantments=category_enchantments,
+    )
 
 
 @app.get("/rune-catalog/{definition_id}/add", response_class=HTMLResponse)

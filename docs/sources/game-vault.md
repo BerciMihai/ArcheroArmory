@@ -40,9 +40,9 @@ These findings prohibit a live network adapter unless Game Vault supplies expres
 
 The planned implementation is a **manually downloaded wikitext import adapter**. A user will open the raw page in a normal browser, save the wikitext locally, and place it at a configured ignored path. The application will never fetch Game Vault itself.
 
-No live network adapter or manual wikitext adapter has been implemented yet. The future manual adapter will read only that local file, record revision metadata supplied alongside it, normalize concise rune facts, and attribute the source. It will not store rendered HTML, cookies, headers, tracking data, or personal information.
+No live network adapter has been implemented. The completed offline importer reads only a user-supplied, machine-readable candidate report derived from a manually saved page, records revision/provenance metadata, and normalizes concise rune facts. It does not store rendered HTML, cookies, request headers, tracking data, or personal information in the public catalog.
 
-The initial catalog is instead populated from `catalog/bootstrap/game_vault_runes_1848.json`, a curated factual manifest supplied directly to the project owner. Its metadata explicitly records `import_mode=curated_bootstrap` and `automated_fetch_performed=false`. It contains names, categories, explicit aliases, source attribution, and revision metadata only; detailed effects remain pending and no article prose or images are included.
+The initial bootstrap in `catalog/bootstrap/game_vault_runes_1848.json` has now been enriched from the offline user-supplied archive. `catalog/runes.json` contains the normalized definitions, tier effects, base stats, enchantments, aliases, attribution, revision, and icon availability only. It contains no article HTML, scripts, image files, cookies, headers, or local paths.
 
 ## Request frequency
 

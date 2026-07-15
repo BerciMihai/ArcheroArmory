@@ -1,0 +1,76 @@
+{
+  "schema_version": "1.0",
+  "importer_version": "1.0",
+  "import_timestamp": "2026-07-15T18:38:17Z",
+  "source": {
+    "name": "Archero 2 Wiki and Guides — Game Vault community wiki",
+    "slug": "game-vault",
+    "url": "https://archero-2.game-vault.net/wiki/Runes",
+    "revision": "1848",
+    "revision_timestamp": "2026-03-10T18:59:03Z",
+    "import_mode": "offline_user_supplied_archive",
+    "verification_status": "single_source",
+    "automated_fetch_performed": false
+  },
+  "source_archives": [
+    {"capture_id": "1784134786168", "sha256": "d54e0440ef59ae77b9eeffb12a43916f632d23516c52ed016b8f1e581d11a978"},
+    {"capture_id": "1784134863767", "sha256": "2e062779cfd0a8e959ce82e98f650e87208c8745b9996deac38e325d9d4a8847"},
+    {"capture_id": "1784134944799", "sha256": "7d92ec6717afa97ecd9720d70fdd0e49d1efc5ed21ca306452dee9478a0285b4", "contains_runes_page": true},
+    {"capture_id": "1784135031419", "sha256": "f255e739d7d21429e397f95e3a833b87658f5cb88774744b4be5cb93fa4fe248"},
+    {"capture_id": "1784135137470", "sha256": "710f26d0e4679d94d1a91c5edbf7a0924c9b2505decad63641a84eb980adf1fa"},
+    {"capture_id": "1784135200196", "sha256": "0acda0695999ef2066888a876e5e5e121117f93fbf1836d1512783a30c6011e6"},
+    {"capture_id": "1784135246726", "sha256": "7466167dc73781f3da31775d55b1a1136e83ce98c0006e7b92fc4c15073e3ef6"}
+  ],
+  "catalog": {
+    "definitions": 46,
+    "category_counts": {"Ability": 13, "Blessing": 7, "Enhancement": 13, "Etched": 13},
+    "source_effect_cells": 295,
+    "normalized_tier_records": 295,
+    "individual_tier_effect_entries": 295,
+    "base_stats": 40,
+    "enchantment_source_cells": 216,
+    "normalized_enchantment_records": 216,
+    "individual_enchantment_effect_entries": 428,
+    "aliases": 7,
+    "icons_mapped": 45,
+    "missing_icons": ["echo-scythe"],
+    "duplicate_slugs": 0,
+    "duplicate_category_canonical_names": 0,
+    "unresolved_known_aliases": 0
+  },
+  "local_inventory": {
+    "account_runes_before": 0,
+    "account_runes_after": 0,
+    "builds_before": 0,
+    "builds_after": 0,
+    "build_rune_links_before": 0,
+    "build_rune_links_after": 0,
+    "matched_account_runes": [],
+    "unmatched_account_runes": []
+  },
+  "first_apply": {
+    "definitions_changed": 46,
+    "tier_records_added": 295,
+    "base_stats_added": 40,
+    "enchantments_added": 216,
+    "icon_mappings_added": 45,
+    "conflicts": 0,
+    "invalid_records": 0
+  },
+  "second_apply": {
+    "definitions_unchanged": 46,
+    "tier_records_unchanged": 295,
+    "base_stats_unchanged": 40,
+    "enchantments_unchanged": 216,
+    "icon_mappings_unchanged": 45,
+    "semantic_changes": 0,
+    "conflicts": 0,
+    "invalid_records": 0
+  },
+  "conflicts": [],
+  "warnings": [
+    "Echo Scythe has no recoverable icon reference in the offline archive.",
+    "Flame-Poison Touch -> Flamenox Touch remains the seventh alias because it was already verified in the branch bootstrap and is corroborated by the enchantment-table name.",
+    "Perceptual hashes are null because the offline assessment environment had no raster decoder; SHA-256 and dimensions are retained in the local index."
+  ]
+}

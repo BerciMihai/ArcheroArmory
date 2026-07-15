@@ -1,0 +1,11 @@
+{
+  "schema_version": "1.0",
+  "rune_definition_candidates": [
+    {"source_name": "Broken", "possible_category": "Unknown", "source_section": "Unknown", "row_index": 1}
+  ],
+  "rune_tier_effect_candidates": [],
+  "base_stat_candidates": [{"category": "Enhancement", "rarity": "Fine", "stat": "ATK", "value": "not-a-number"}],
+  "enchantment_candidates": [],
+  "image_candidates": [],
+  "numeric_conflict_fixture": {"existing": 10, "incoming": 12, "field": "value"}
+}
