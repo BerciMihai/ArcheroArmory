@@ -256,6 +256,7 @@ def upgrade_v2_snapshot(payload: dict[str, Any]) -> dict[str, Any]:
 def upgrade_v3_snapshot(payload: dict[str, Any]) -> dict[str, Any]:
     upgraded = json.loads(json.dumps(payload))
     upgraded["schema_version"] = SCHEMA_VERSION
+    upgraded["catalog_schema_version"] = CATALOG_SCHEMA_VERSION
     for config in upgraded.get("account_rune_slot_configurations", []):
         config["unlock_requirements"] = None
     for item in upgraded.get("account_runes", []):

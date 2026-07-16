@@ -164,9 +164,9 @@ def test_catalog_detail_separates_tiers_base_stats_and_enchantments(client, db_s
     definition = db_session.scalar(select(RuneDefinition).where(RuneDefinition.slug == "flamenox-seal"))
     response = client.get(f"/rune-catalog/{definition.id}")
     assert response.status_code == 200
-    assert "Evolution-stage effects" in response.text
-    assert "Category base stats" in response.text
-    assert "Rune enchantments" in response.text
+    assert "Evolution timeline" in response.text
+    assert "Base stats by evolution stage" in response.text
+    assert "Available enchantments" in response.text
     assert "Add to My Runes" in response.text
 
 

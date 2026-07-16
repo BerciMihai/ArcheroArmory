@@ -160,6 +160,29 @@ Check that SQLAlchemy metadata matches the migrated schema:
 python -m alembic check
 ```
 
+## Rune progression and local icons
+
+Rune ownership uses one canonical `RuneEvolutionStage`, not independent rarity and enhancement values. Game Vault revision 1848 defines 11 ordered stages from Normal through Mythic and ten consecutive transitions. The offline Rune Workshop table identifies two exact duplicate runes as the requirement for each transition; unlisted gold and material costs remain unknown.
+
+Apply or verify the normalized Workshop data without network access:
+
+```powershell
+python -m app.catalog.import_rune_workshop --dry-run
+python -m app.catalog.import_rune_workshop --apply
+python -m app.catalog.export_progression_context
+```
+
+Rune icons are intentionally absent from the public repository. Install the verified images from a local extracted source directory:
+
+```powershell
+python -m app.catalog.install_local_icons --source-root "C:\path\to\extracted-source" --dry-run
+python -m app.catalog.install_local_icons --source-root "C:\path\to\extracted-source" --apply
+```
+
+The installer validates image signatures, dimensions, and indexed SHA-256 hashes, then copies only matched assets into the Git-ignored `instance/catalog_icons/runes/` runtime directory. It never deletes unknown local icons. The app serves icons through a slug-restricted route and uses an accessible placeholder for missing images. Echo Scythe is currently absent from the offline archive.
+
+The Rune Upgrade Planner shows factual current/next stages, stat deltas, effect changes, known duplicate requirements, equipped status, and build usage. It does not recommend an upgrade, infer DPS, or claim affordability because account materials are not tracked. See `docs/catalog/rune-workshop-progression.md` for provenance and coverage.
+
 Migration `20260714_0002` moves the application from the original generic demo schema to dedicated Archero 2 tables. Migration `20260714_0003` separates global rune definitions and tiers from account-owned runes, migrates every existing rune, and rewires build associations to `AccountRune`. Published legacy tables remain available for validated downgrade/recovery and are not used by the live application.
 
 Migration `20260715_0006` adds separate tables for category base stats, rune/category enchantments, and the local icon metadata index. It does not store image blobs or absolute paths.

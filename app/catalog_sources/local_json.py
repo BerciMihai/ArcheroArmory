@@ -47,8 +47,8 @@ class LocalJsonCatalogSource(BaseCatalogSource):
         if not isinstance(value, dict):
             raise CatalogValidationError(["Catalog root must be an object."])
         errors: list[str] = []
-        if value.get("schema_version") not in (1, CATALOG_SCHEMA_VERSION):
-            errors.append(f"schema_version must be 1 or {CATALOG_SCHEMA_VERSION}.")
+        if value.get("schema_version") not in (1, 2, CATALOG_SCHEMA_VERSION):
+            errors.append(f"schema_version must be 1, 2, or {CATALOG_SCHEMA_VERSION}.")
         source = value.get("source")
         if not isinstance(source, dict):
             errors.append("source must be an object.")

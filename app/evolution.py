@@ -7,7 +7,7 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models import RuneEvolutionStage
+from app.models import RuneEvolutionStage, RuneEvolutionTransition
 
 
 SOURCE_REVISION = "1848"
@@ -67,8 +67,47 @@ def ensure_evolution_stages(db: Session) -> dict[str, RuneEvolutionStage]:
     return existing
 
 
+def ensure_evolution_transitions(db: Session) -> list[RuneEvolutionTransition]:
+    stages = ensure_evolution_stages(db)
+    existing = {
+        (item.from_stage.stage_key, item.to_stage.stage_key): item
+        for item in db.scalars(select(RuneEvolutionTransition)).all()
+    }
+    result: list[RuneEvolutionTransition] = []
+    for definition in STAGE_DEFINITIONS:
+        next_key = definition["next_stage_key"]
+        if next_key is None:
+            continue
+        key = (definition["stage_key"], next_key)
+        item = existing.get(key)
+        if item is None:
+            item = RuneEvolutionTransition(
+                from_stage_id=stages[key[0]].id,
+                to_stage_id=stages[key[1]].id,
+            )
+            db.add(item)
+        item.required_copy_count = 2
+        item.required_materials_json = None
+        item.gold_cost = None
+        item.other_costs_json = None
+        item.requirements_text = "2 exact duplicate runes at the current evolution stage"
+        item.source_section = "Rune Workshop"
+        item.source_revision = SOURCE_REVISION
+        item.verification_status = VERIFICATION_STATUS
+        result.append(item)
+    db.flush()
+    return result
+
+
+def next_stage(stage: RuneEvolutionStage, stages: dict[str, RuneEvolutionStage]) -> RuneEvolutionStage | None:
+    definition = STAGE_BY_KEY[stage.stage_key]
+    key = definition["next_stage_key"]
+    return stages.get(key) if key else None
+
+
 def legacy_stage_key(rarity: str, enhancement_level: int = 0) -> str:
     normalized = re.sub(r"\s+", " ", rarity.strip())
+    normalized = re.sub(r"\s*\+\s*", " +", normalized)
     if enhancement_level:
         if re.search(r"\+\d+$", normalized):
             raise ValueError(f"Ambiguous legacy evolution values: {rarity} +{enhancement_level}")

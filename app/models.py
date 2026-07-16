@@ -163,6 +163,37 @@ class RuneEvolutionStage(TimestampMixin, Base):
 
     rune_tiers: Mapped[list[RuneTier]] = relationship(back_populates="evolution_stage")
     account_runes: Mapped[list[AccountRune]] = relationship(back_populates="evolution_stage")
+    outgoing_transitions: Mapped[list[RuneEvolutionTransition]] = relationship(
+        foreign_keys="RuneEvolutionTransition.from_stage_id", back_populates="from_stage"
+    )
+    incoming_transitions: Mapped[list[RuneEvolutionTransition]] = relationship(
+        foreign_keys="RuneEvolutionTransition.to_stage_id", back_populates="to_stage"
+    )
+    base_stats: Mapped[list[RuneBaseStat]] = relationship(back_populates="evolution_stage")
+
+
+class RuneEvolutionTransition(TimestampMixin, Base):
+    __tablename__ = "rune_evolution_transitions"
+    __table_args__ = (
+        UniqueConstraint("from_stage_id", "to_stage_id", name="uq_rune_evolution_transitions_pair"),
+        CheckConstraint("required_copy_count IS NULL OR required_copy_count >= 0", name="ck_rune_evolution_transitions_copy_count"),
+        CheckConstraint("gold_cost IS NULL OR gold_cost >= 0", name="ck_rune_evolution_transitions_gold_cost"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    from_stage_id: Mapped[int] = mapped_column(ForeignKey("rune_evolution_stages.id", ondelete="CASCADE"), index=True)
+    to_stage_id: Mapped[int] = mapped_column(ForeignKey("rune_evolution_stages.id", ondelete="CASCADE"), index=True)
+    required_copy_count: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    required_materials_json: Mapped[str | None] = mapped_column(Text, nullable=True)
+    gold_cost: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    other_costs_json: Mapped[str | None] = mapped_column(Text, nullable=True)
+    requirements_text: Mapped[str | None] = mapped_column(Text, nullable=True)
+    source_section: Mapped[str] = mapped_column(String(160), nullable=False)
+    source_revision: Mapped[str] = mapped_column(String(100), nullable=False)
+    verification_status: Mapped[str] = mapped_column(String(30), nullable=False, default="single_source")
+
+    from_stage: Mapped[RuneEvolutionStage] = relationship(foreign_keys=[from_stage_id], back_populates="outgoing_transitions")
+    to_stage: Mapped[RuneEvolutionStage] = relationship(foreign_keys=[to_stage_id], back_populates="incoming_transitions")
 
 
 class RuneTier(TimestampMixin, Base):
@@ -180,6 +211,13 @@ class RuneTier(TimestampMixin, Base):
     rarity: Mapped[str] = mapped_column(String(50))
     effect_text: Mapped[str | None] = mapped_column(Text, nullable=True)
     structured_effect_json: Mapped[str | None] = mapped_column(Text, nullable=True)
+    source_effect_text: Mapped[str | None] = mapped_column(Text, nullable=True)
+    source_section: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    source_cell_id: Mapped[str | None] = mapped_column(String(240), nullable=True, index=True)
+    source_revision: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    verification_status: Mapped[str] = mapped_column(String(30), nullable=False, default="single_source")
+    parsing_confidence: Mapped[str] = mapped_column(String(20), nullable=False, default="medium")
+    effect_semantics: Mapped[str] = mapped_column(String(30), nullable=False, default="ambiguous")
 
     rune_definition: Mapped[RuneDefinition] = relationship(back_populates="tiers")
     evolution_stage: Mapped[RuneEvolutionStage] = relationship(back_populates="rune_tiers")
@@ -210,20 +248,31 @@ class RuneBaseStat(TimestampMixin, Base):
             "category IN ('Enhancement', 'Ability', 'Blessing', 'Etched')",
             name="ck_rune_base_stats_category",
         ),
-        UniqueConstraint("category", "rarity", "stat_name", name="uq_rune_base_stats_identity"),
+        UniqueConstraint("category", "evolution_stage_id", "stat_key", name="uq_rune_base_stats_stage_identity"),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     category: Mapped[str] = mapped_column(String(30), index=True)
+    evolution_stage_id: Mapped[int] = mapped_column(
+        ForeignKey("rune_evolution_stages.id", ondelete="RESTRICT"), index=True
+    )
+    stat_key: Mapped[str] = mapped_column(String(100))
+    display_name: Mapped[str] = mapped_column(String(100))
+    # Deprecated compatibility labels; derived from the canonical stage/stat fields.
     rarity: Mapped[str] = mapped_column(String(50), index=True)
     stat_name: Mapped[str] = mapped_column(String(100))
     value: Mapped[float] = mapped_column(Float)
     unit: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    source_value_text: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    source_section: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    source_revision: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    verification_status: Mapped[str] = mapped_column(String(30), nullable=False, default="single_source")
     source_record_id: Mapped[int | None] = mapped_column(
         ForeignKey("catalog_source_records.id", ondelete="SET NULL"), nullable=True, index=True
     )
 
     source_record: Mapped[CatalogSourceRecord | None] = relationship(foreign_keys=[source_record_id])
+    evolution_stage: Mapped[RuneEvolutionStage] = relationship(back_populates="base_stats")
 
 
 class RuneEnchantment(TimestampMixin, Base):

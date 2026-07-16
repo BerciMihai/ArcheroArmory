@@ -1,0 +1,54 @@
+{
+  "schema_version": 1,
+  "source": {
+    "access_mode": "offline_user_supplied_archive",
+    "automated_fetch_performed": false,
+    "page": "Runes",
+    "revision": "1848",
+    "section": "Rune Workshop"
+  },
+  "verification": {
+    "conflicts": [],
+    "first_seven_match_user_confirmation": true,
+    "stage_count": 11,
+    "final_stage": "Mythic"
+  },
+  "transitions": [
+    {"from": "Normal", "to": "Fine", "required_copy_count": 2, "copy_match": "exact_duplicate", "gold_cost": null, "materials": null},
+    {"from": "Fine", "to": "Rare", "required_copy_count": 2, "copy_match": "exact_duplicate", "gold_cost": null, "materials": null},
+    {"from": "Rare", "to": "Epic", "required_copy_count": 2, "copy_match": "exact_duplicate", "gold_cost": null, "materials": null},
+    {"from": "Epic", "to": "Epic +1", "required_copy_count": 2, "copy_match": "exact_duplicate", "gold_cost": null, "materials": null},
+    {"from": "Epic +1", "to": "Epic +2", "required_copy_count": 2, "copy_match": "exact_duplicate", "gold_cost": null, "materials": null},
+    {"from": "Epic +2", "to": "Legendary", "required_copy_count": 2, "copy_match": "exact_duplicate", "gold_cost": null, "materials": null},
+    {"from": "Legendary", "to": "Legendary +1", "required_copy_count": 2, "copy_match": "exact_duplicate", "gold_cost": null, "materials": null},
+    {"from": "Legendary +1", "to": "Legendary +2", "required_copy_count": 2, "copy_match": "exact_duplicate", "gold_cost": null, "materials": null},
+    {"from": "Legendary +2", "to": "Legendary +3", "required_copy_count": 2, "copy_match": "exact_duplicate", "gold_cost": null, "materials": null},
+    {"from": "Legendary +3", "to": "Mythic", "required_copy_count": 2, "copy_match": "exact_duplicate", "gold_cost": null, "materials": null}
+  ],
+  "stages": [
+    {"evolution_level": 1, "stage_key": "normal", "display_name": "Normal", "rarity_family": "Normal", "plus_rank": 0},
+    {"evolution_level": 2, "stage_key": "fine", "display_name": "Fine", "rarity_family": "Fine", "plus_rank": 0},
+    {"evolution_level": 3, "stage_key": "rare", "display_name": "Rare", "rarity_family": "Rare", "plus_rank": 0},
+    {"evolution_level": 4, "stage_key": "epic", "display_name": "Epic", "rarity_family": "Epic", "plus_rank": 0},
+    {"evolution_level": 5, "stage_key": "epic-plus-1", "display_name": "Epic +1", "rarity_family": "Epic", "plus_rank": 1},
+    {"evolution_level": 6, "stage_key": "epic-plus-2", "display_name": "Epic +2", "rarity_family": "Epic", "plus_rank": 2},
+    {"evolution_level": 7, "stage_key": "legendary", "display_name": "Legendary", "rarity_family": "Legendary", "plus_rank": 0},
+    {"evolution_level": 8, "stage_key": "legendary-plus-1", "display_name": "Legendary +1", "rarity_family": "Legendary", "plus_rank": 1},
+    {"evolution_level": 9, "stage_key": "legendary-plus-2", "display_name": "Legendary +2", "rarity_family": "Legendary", "plus_rank": 2},
+    {"evolution_level": 10, "stage_key": "legendary-plus-3", "display_name": "Legendary +3", "rarity_family": "Legendary", "plus_rank": 3},
+    {"evolution_level": 11, "stage_key": "mythic", "display_name": "Mythic", "rarity_family": "Mythic", "plus_rank": 0}
+  ],
+  "base_stat_coverage": [
+    {"category": "Ability", "stages_found": 11, "missing_or_ambiguous": []},
+    {"category": "Blessing", "stages_found": 9, "missing_or_ambiguous": ["Normal", "Fine"]},
+    {"category": "Enhancement", "stages_found": 11, "missing_or_ambiguous": []},
+    {"category": "Etched", "stages_found": 9, "missing_or_ambiguous": ["Normal", "Fine"]}
+  ],
+  "coverage": {
+    "transition_count": 10,
+    "required_copy_count_known": 10,
+    "gold_cost_known": 0,
+    "material_cost_known": 0,
+    "slot_unlock_rules_in_workshop_table": 0
+  }
+}

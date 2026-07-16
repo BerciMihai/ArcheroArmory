@@ -18,7 +18,7 @@ from sqlalchemy.orm import Session, joinedload
 
 from app.catalog.normalization import normalize_display_name, normalize_name
 from app.catalog.service import content_hash, stable_json
-from app.evolution import ensure_evolution_stages, legacy_stage_key
+from app.evolution import ensure_evolution_stages, ensure_evolution_transitions, legacy_stage_key
 from app.models import (
     AccountRune,
     CatalogConflict,
@@ -105,10 +105,13 @@ def _canonical_name(source_name: str) -> str:
 def _effect_structure(text: str) -> dict:
     effects = []
     for line in [part.strip() for part in text.splitlines() if part.strip()]:
-        parsed = {"text": line, "stat": None, "operation": None, "value": None, "unit": None, "condition": None}
+        lowered = line.casefold()
+        effect_type = "ability_unlock" if "initial ability" in lowered or lowered.startswith("unlocks ") else "unknown"
+        parsed = {"text": line, "effect_type": effect_type, "stat": None, "operation": None, "value": None, "unit": None, "condition": None, "target": None}
         match = re.fullmatch(r"([A-Za-z][A-Za-z0-9 ]*?)\s*([+-])\s*(\d+(?:\.\d+)?)\s*(%)?", line)
         if match:
             parsed.update(
+                effect_type="stat_increase",
                 stat=match.group(1).strip(),
                 operation="increase" if match.group(2) == "+" else "decrease",
                 value=float(match.group(3)),
@@ -116,7 +119,7 @@ def _effect_structure(text: str) -> dict:
             )
         effects.append(parsed)
     if not effects:
-        effects.append({"text": text, "stat": None, "operation": None, "value": None, "unit": None, "condition": None})
+        effects.append({"text": text, "effect_type": "unknown", "stat": None, "operation": None, "value": None, "unit": None, "condition": None, "target": None})
     return {"effects": effects}
 
 
@@ -246,6 +249,9 @@ def normalize_offline_report(candidates_path: Path, *, strict_complete: bool = T
                 "stat_name": normalize_display_name(str(item.get("stat") or "")),
                 "value": value,
                 "unit": item.get("unit"),
+                "source_value_text": str(item.get("value") or "") + str(item.get("unit") or ""),
+                "source_section": "Rune Base Stats",
+                "source_revision": SOURCE_REVISION,
                 "source_cell_id": f"base:{item.get('category')}:{item.get('rarity')}:{item.get('stat')}",
             }
         )
@@ -425,9 +431,12 @@ def plan_offline_import(db: Session, normalized: dict) -> OfflineImportReport:
 
 
 def _plan_simple_records(db: Session, normalized: dict, report: OfflineImportReport) -> None:
-    base = {(item.category, item.rarity, item.stat_name): item for item in db.scalars(select(RuneBaseStat)).all()}
+    base = {
+        (item.category, legacy_stage_key(item.rarity), item.stat_name): item
+        for item in db.scalars(select(RuneBaseStat)).all()
+    }
     for incoming in normalized["base_stats"]:
-        existing = base.get((incoming["category"], incoming["rarity"], incoming["stat_name"]))
+        existing = base.get((incoming["category"], legacy_stage_key(incoming["rarity"]), incoming["stat_name"]))
         if existing is None:
             report.base_stats_added += 1
         elif (existing.value, existing.unit) == (incoming["value"], incoming["unit"]):
@@ -511,6 +520,7 @@ def apply_offline_import(db: Session, normalized: dict) -> OfflineImportReport:
         raise OfflineCatalogValidationError(report.invalid_records + report.conflicts)
     try:
         evolution_stages = ensure_evolution_stages(db)
+        ensure_evolution_transitions(db)
         source = _source(db)
         if source is None:
             source = CatalogSource(
@@ -603,22 +613,52 @@ def apply_offline_import(db: Session, normalized: dict) -> OfflineImportReport:
                 db.flush()
             tier.effect_text = incoming["effect_text"]
             tier.structured_effect_json = stable_json(incoming["structured_effect"])
+            tier.source_effect_text = incoming["source_effect_text"]
+            tier.source_section = incoming["source_section"]
+            tier.source_cell_id = incoming["source_cell_id"]
+            tier.source_revision = SOURCE_REVISION
+            tier.verification_status = incoming["verification_status"]
+            tier.parsing_confidence = "high" if incoming["structured_effect"].get("effects") else "medium"
+            lowered = incoming["effect_text"].casefold()
+            if "initial ability" in lowered or lowered.startswith("unlocks "):
+                tier.effect_semantics = "unlock_delta"
+            elif any(word in lowered for word in (" increases ", " increase ", "additional", " stronger", " more ")):
+                tier.effect_semantics = "upgrade_delta"
+            elif stage.evolution_level in (2, 3):
+                tier.effect_semantics = "absolute_state"
+            else:
+                tier.effect_semantics = "ambiguous"
             _upsert_source_record(db, source, "rune_tier", incoming, incoming["source_name"], definition, tier)
 
         for incoming in normalized["base_stats"]:
+            stage = evolution_stages[legacy_stage_key(incoming["rarity"])]
+            stat_key = re.sub(r"[^a-z0-9]+", "-", incoming["stat_name"].casefold()).strip("-")
             item = db.scalar(
                 select(RuneBaseStat).where(
                     RuneBaseStat.category == incoming["category"],
-                    RuneBaseStat.rarity == incoming["rarity"],
-                    RuneBaseStat.stat_name == incoming["stat_name"],
+                    RuneBaseStat.evolution_stage_id == stage.id,
+                    RuneBaseStat.stat_key == stat_key,
                 )
             )
             if item is None:
-                item = RuneBaseStat(category=incoming["category"], rarity=incoming["rarity"], stat_name=incoming["stat_name"], value=incoming["value"])
+                item = RuneBaseStat(
+                    category=incoming["category"], evolution_stage_id=stage.id, stat_key=stat_key,
+                    display_name=incoming["stat_name"], rarity=stage.display_name,
+                    stat_name=incoming["stat_name"], value=incoming["value"],
+                )
                 db.add(item)
                 db.flush()
             record = _upsert_source_record(db, source, "rune_base_stat", incoming, f"{incoming['category']} / {incoming['rarity']}")
+            item.evolution_stage_id = stage.id
+            item.stat_key = stat_key
+            item.display_name = incoming["stat_name"]
+            item.rarity = stage.display_name
+            item.stat_name = incoming["stat_name"]
             item.value, item.unit, item.source_record_id = incoming["value"], incoming["unit"], record.id
+            item.source_value_text = incoming["source_value_text"]
+            item.source_section = incoming["source_section"]
+            item.source_revision = incoming["source_revision"]
+            item.verification_status = "single_source"
 
         for incoming in normalized["enchantments"]:
             definition = definitions.get(incoming["rune_slug"])

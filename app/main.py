@@ -4,7 +4,7 @@ import json
 from urllib.parse import urlparse
 
 from fastapi import Depends, FastAPI, HTTPException, Request
-from fastapi.responses import HTMLResponse
+from fastapi.responses import FileResponse, HTMLResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from pydantic import ValidationError
@@ -14,6 +14,8 @@ from sqlalchemy.orm import Session, joinedload
 from app.builds.context import DEFAULT_BUILD_CONTEXT_PATH, write_build_context
 from app.catalog.adapters import AdapterConfigurationError, load_registered_source
 from app.catalog.service import resolve_conflict, synchronize_catalog
+from app.catalog.icons import inspect_image, runtime_icon_path
+from app.catalog.progression import progression_rows
 from app.catalog_sources import CatalogValidationError
 from app.config import settings
 from app.database import get_db
@@ -64,6 +66,7 @@ NAVIGATION = [
     ("relics", "Relics", "bi-trophy", "/relics"),
     ("pets", "Pets", "bi-stars", "/pets"),
     ("builds", "Builds", "bi-tools", "/builds"),
+    ("upgrade_planner", "Upgrade Planner", "bi-arrow-up-circle", "/rune-upgrade-planner"),
     ("imports", "Import Review", "bi-inboxes", "/imports"),
     ("settings", "Settings", "bi-gear", "/settings"),
 ]
@@ -119,7 +122,7 @@ def hero_workspace(request: Request, db: Session, **values):
 def rune_workspace(request: Request, db: Session, **values):
     runes = db.scalars(
         select(AccountRune)
-        .options(joinedload(AccountRune.rune_definition).joinedload(RuneDefinition.tiers), joinedload(AccountRune.evolution_stage))
+        .options(joinedload(AccountRune.rune_definition).joinedload(RuneDefinition.tiers), joinedload(AccountRune.rune_definition).joinedload(RuneDefinition.icon_metadata), joinedload(AccountRune.evolution_stage))
         .join(AccountRune.rune_definition)
         .join(AccountRune.evolution_stage)
         .order_by(RuneEvolutionStage.evolution_level.desc(), RuneDefinition.canonical_name)
@@ -434,17 +437,17 @@ def catalog_query(category: str, q: str, rarity: str, active: str, verification:
 
 
 @app.get("/rune-catalog", response_class=HTMLResponse)
-def catalog_page(request: Request, category: str = "", q: str = "", rarity: str = "", active: str = "", verification: str = "", source: str = "", effects: str = "show", db: Session = Depends(get_db)):
+def catalog_page(request: Request, category: str = "", q: str = "", rarity: str = "", active: str = "", verification: str = "", source: str = "", effects: str = "show", view: str = "cards", db: Session = Depends(get_db)):
     definitions = db.scalars(catalog_query(category, q, rarity, active, verification, source)).unique().all()
     rarities = db.scalars(select(RuneTier.rarity).distinct().order_by(RuneTier.rarity)).all()
     sources = db.scalars(select(CatalogSource).order_by(CatalogSource.priority, CatalogSource.name)).all()
-    return render(request, "catalog.html", "catalog", definitions=definitions, categories=RUNE_CATEGORIES, rarities=rarities, verification_statuses=CATALOG_VERIFICATION_STATUSES, sources=sources, show_effects=effects != "hide", catalog_admin=settings.catalog_admin_enabled)
+    return render(request, "catalog.html", "catalog", definitions=definitions, categories=RUNE_CATEGORIES, rarities=rarities, verification_statuses=CATALOG_VERIFICATION_STATUSES, sources=sources, show_effects=effects != "hide", view=view if view in {"compact", "cards", "table"} else "cards", catalog_admin=settings.catalog_admin_enabled)
 
 
 @app.get("/rune-catalog/list", response_class=HTMLResponse)
-def catalog_list(request: Request, category: str = "", q: str = "", rarity: str = "", active: str = "", verification: str = "", source: str = "", effects: str = "show", db: Session = Depends(get_db)):
+def catalog_list(request: Request, category: str = "", q: str = "", rarity: str = "", active: str = "", verification: str = "", source: str = "", effects: str = "show", view: str = "cards", db: Session = Depends(get_db)):
     definitions = db.scalars(catalog_query(category, q, rarity, active, verification, source)).unique().all()
-    return render(request, "partials/catalog_results.html", "catalog", definitions=definitions, show_effects=effects != "hide", catalog_admin=settings.catalog_admin_enabled)
+    return render(request, "partials/catalog_results.html", "catalog", definitions=definitions, show_effects=effects != "hide", view=view if view in {"compact", "cards", "table"} else "cards", catalog_admin=settings.catalog_admin_enabled)
 
 
 @app.get("/rune-catalog/{definition_id}", response_class=HTMLResponse)
@@ -467,8 +470,15 @@ def catalog_detail(definition_id: int, request: Request, db: Session = Depends(g
     base_stats = db.scalars(
         select(RuneBaseStat)
         .where(RuneBaseStat.category == definition.category)
-        .order_by(RuneBaseStat.rarity, RuneBaseStat.stat_name)
+        .options(joinedload(RuneBaseStat.evolution_stage))
+        .join(RuneBaseStat.evolution_stage)
+        .order_by(RuneEvolutionStage.evolution_level, RuneBaseStat.stat_key)
     ).all()
+    owned = db.scalar(
+        select(AccountRune).options(joinedload(AccountRune.evolution_stage))
+        .where(AccountRune.rune_definition_id == definition.id)
+        .order_by(AccountRune.id).limit(1)
+    )
     category_enchantments = db.scalars(
         select(RuneEnchantment)
         .where(RuneEnchantment.category == definition.category, RuneEnchantment.rune_definition_id.is_(None))
@@ -481,7 +491,52 @@ def catalog_detail(definition_id: int, request: Request, db: Session = Depends(g
         definition=definition,
         base_stats=base_stats,
         category_enchantments=category_enchantments,
+        owned=owned,
+        progression=progression_rows(db, definition, owned),
     )
+
+
+PLACEHOLDER_ICON = b'''<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img" aria-label="Rune icon unavailable"><rect width="128" height="128" rx="18" fill="#202633"/><path d="M64 20 98 47 85 93 43 93 30 47Z" fill="none" stroke="#7e8aa2" stroke-width="7"/><circle cx="64" cy="62" r="12" fill="#7e8aa2"/></svg>'''
+
+
+@app.get("/catalog/runes/{slug}/icon")
+def catalog_rune_icon(slug: str, db: Session = Depends(get_db)):
+    if not db.scalar(select(RuneDefinition.id).where(RuneDefinition.slug == slug)):
+        raise HTTPException(status_code=404)
+    path = runtime_icon_path(slug)
+    headers = {"Cache-Control": "public, max-age=86400", "X-Content-Type-Options": "nosniff"}
+    if path is None:
+        return Response(PLACEHOLDER_ICON, media_type="image/svg+xml", headers=headers)
+    mime, _, _, _ = inspect_image(path)
+    return FileResponse(path, media_type=mime, headers=headers)
+
+
+@app.get("/rune-upgrade-planner", response_class=HTMLResponse)
+def rune_upgrade_planner(request: Request, db: Session = Depends(get_db)):
+    runes = db.scalars(
+        select(AccountRune)
+        .options(
+            joinedload(AccountRune.rune_definition).joinedload(RuneDefinition.tiers),
+            joinedload(AccountRune.rune_definition).joinedload(RuneDefinition.icon_metadata),
+            joinedload(AccountRune.evolution_stage),
+        )
+        .join(AccountRune.rune_definition).join(AccountRune.evolution_stage)
+        .order_by(RuneEvolutionStage.evolution_level.desc(), RuneDefinition.canonical_name)
+    ).unique().all()
+    usage = dict(db.execute(select(BuildRune.account_rune_id, func.count(BuildRune.build_id)).group_by(BuildRune.account_rune_id)).all())
+    rows = []
+    for rune in runes:
+        timeline = progression_rows(db, rune.rune_definition, rune)
+        index = rune.evolution_stage.evolution_level - 1
+        current = timeline[index]
+        following = timeline[index + 1] if index + 1 < len(timeline) else None
+        current_stats = {item["stat_key"]: item for item in current["base_stats"]}
+        gains = [] if following is None else [
+            {**item, "delta": item["value"] - current_stats.get(item["stat_key"], {"value": 0})["value"]}
+            for item in following["base_stats"]
+        ]
+        rows.append({"rune": rune, "current": current, "next": following, "stat_gains": gains, "build_usage": usage.get(rune.id, 0)})
+    return render(request, "upgrade_planner.html", "upgrade_planner", rows=rows)
 
 
 @app.get("/rune-catalog/{definition_id}/add", response_class=HTMLResponse)

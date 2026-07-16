@@ -21,12 +21,13 @@ from app.models import (
     RuneDefinition,
     RuneEnchantment,
     RuneEvolutionStage,
+    RuneEvolutionTransition,
     RuneTier,
     RUNE_CATEGORIES,
 )
 
 
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 DEFAULT_BUILD_CONTEXT_PATH = Path("shared/build_context.json")
 FORBIDDEN_PATTERNS = (
     re.compile(r"[A-Za-z]:\\"),
@@ -128,11 +129,17 @@ def create_build_context(db: Session) -> dict[str, Any]:
         .join(AccountRune.evolution_stage)
         .order_by(AccountRune.rune_definition_id, RuneEvolutionStage.evolution_level)
     ).all()
-    base_stats: dict[tuple[str, str], list[RuneBaseStat]] = defaultdict(list)
+    base_stats: dict[tuple[str, int], list[RuneBaseStat]] = defaultdict(list)
     for item in db.scalars(
-        select(RuneBaseStat).order_by(RuneBaseStat.category, RuneBaseStat.rarity, RuneBaseStat.stat_name)
+        select(RuneBaseStat).order_by(RuneBaseStat.category, RuneBaseStat.evolution_stage_id, RuneBaseStat.stat_key)
     ).all():
-        base_stats[(item.category, item.rarity)].append(item)
+        base_stats[(item.category, item.evolution_stage_id)].append(item)
+    transitions = {
+        item.from_stage_id: item
+        for item in db.scalars(
+            select(RuneEvolutionTransition).options(joinedload(RuneEvolutionTransition.to_stage))
+        ).all()
+    }
     enchantments: dict[tuple[str, int | None], list[RuneEnchantment]] = defaultdict(list)
     for item in db.scalars(
         select(RuneEnchantment).order_by(
@@ -166,6 +173,11 @@ def create_build_context(db: Session) -> dict[str, Any]:
                 if record.observed and record.catalog_source
             }
         )
+        transition = transitions.get(item.evolution_stage_id)
+        next_tier = next(
+            (candidate for candidate in definition.tiers if transition and candidate.evolution_stage_id == transition.to_stage_id),
+            None,
+        )
         owned_payload.append(
             {
                 "slug": definition.slug,
@@ -186,7 +198,7 @@ def create_build_context(db: Session) -> dict[str, Any]:
                         "value": stat.value,
                         "unit": stat.unit,
                     }
-                    for stat in base_stats[(definition.category, item.evolution_stage.display_name)]
+                    for stat in base_stats[(definition.category, item.evolution_stage_id)]
                 ],
                 "rune_tier": None
                 if tier is None
@@ -196,6 +208,20 @@ def create_build_context(db: Session) -> dict[str, Any]:
                     "evolution_stage_name": tier.evolution_stage.display_name,
                     "effect_text": tier.effect_text,
                     "structured_effect": _json_value(tier.structured_effect_json),
+                    "effect_semantics": tier.effect_semantics,
+                },
+                "next_stage": None if transition is None else {
+                    "evolution_level": transition.to_stage.evolution_level,
+                    "evolution_stage_key": transition.to_stage.stage_key,
+                    "evolution_stage_name": transition.to_stage.display_name,
+                    "required_copy_count": transition.required_copy_count,
+                    "gold_cost": transition.gold_cost,
+                    "required_materials": _json_value(transition.required_materials_json),
+                    "requirements_text": transition.requirements_text,
+                },
+                "next_stage_rune_effect": None if next_tier is None else {
+                    "effect_text": next_tier.effect_text,
+                    "effect_semantics": next_tier.effect_semantics,
                 },
                 "normalized_effects": _effect_entries(tier),
                 "enchantments": [_enchantment_payload(entry) for entry in available_enchantments],

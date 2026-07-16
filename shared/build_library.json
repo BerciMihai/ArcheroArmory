@@ -1,5 +1,5 @@
 {
-  "schema_version": 2,
+  "schema_version": 3,
   "slot_configuration": [
     {
       "category": "Ability",
@@ -63,7 +63,15 @@
           "evolution_stage_key": "legendary",
           "evolution_stage_name": "Legendary",
           "rarity_family": "Legendary",
-          "plus_rank": 0
+          "plus_rank": 0,
+          "current_rune_effect": {
+            "effect_text": "Recover 0.5% Max HP when a Meteor hits",
+            "effect_semantics": "ambiguous"
+          },
+          "icon": {
+            "availability": "runtime_local_or_placeholder",
+            "route": "/catalog/runes/star-of-fury/icon"
+          }
         },
         {
           "slug": "arrow-rain",
@@ -73,7 +81,15 @@
           "evolution_stage_key": "legendary",
           "evolution_stage_name": "Legendary",
           "rarity_family": "Legendary",
-          "plus_rank": 0
+          "plus_rank": 0,
+          "current_rune_effect": {
+            "effect_text": "Main weapon ATK SPD increases by 15%",
+            "effect_semantics": "upgrade_delta"
+          },
+          "icon": {
+            "availability": "runtime_local_or_placeholder",
+            "route": "/catalog/runes/arrow-rain/icon"
+          }
         },
         {
           "slug": "frostshock-touch",
@@ -83,7 +99,15 @@
           "evolution_stage_key": "legendary",
           "evolution_stage_name": "Legendary",
           "rarity_family": "Legendary",
-          "plus_rank": 0
+          "plus_rank": 0,
+          "current_rune_effect": {
+            "effect_text": "Initial Ability: Freeze a random enemy every 2s",
+            "effect_semantics": "unlock_delta"
+          },
+          "icon": {
+            "availability": "runtime_local_or_placeholder",
+            "route": "/catalog/runes/frostshock-touch/icon"
+          }
         },
         {
           "slug": "ring-of-agony",
@@ -93,7 +117,15 @@
           "evolution_stage_key": "legendary",
           "evolution_stage_name": "Legendary",
           "rarity_family": "Legendary",
-          "plus_rank": 0
+          "plus_rank": 0,
+          "current_rune_effect": {
+            "effect_text": "Ring of Agony deals 1x ATK PWR as damage every second to enemies inside the ring",
+            "effect_semantics": "ambiguous"
+          },
+          "icon": {
+            "availability": "runtime_local_or_placeholder",
+            "route": "/catalog/runes/ring-of-agony/icon"
+          }
         },
         {
           "slug": "guardian",
@@ -103,7 +135,15 @@
           "evolution_stage_key": "legendary",
           "evolution_stage_name": "Legendary",
           "rarity_family": "Legendary",
-          "plus_rank": 0
+          "plus_rank": 0,
+          "current_rune_effect": {
+            "effect_text": "DMG taken -10%",
+            "effect_semantics": "ambiguous"
+          },
+          "icon": {
+            "availability": "runtime_local_or_placeholder",
+            "route": "/catalog/runes/guardian/icon"
+          }
         },
         {
           "slug": "revive",
@@ -113,7 +153,15 @@
           "evolution_stage_key": "epic-plus-2",
           "evolution_stage_name": "Epic +2",
           "rarity_family": "Epic",
-          "plus_rank": 2
+          "plus_rank": 2,
+          "current_rune_effect": {
+            "effect_text": "Unlocks Rune Enchantment",
+            "effect_semantics": "unlock_delta"
+          },
+          "icon": {
+            "availability": "runtime_local_or_placeholder",
+            "route": "/catalog/runes/revive/icon"
+          }
         },
         {
           "slug": "spin-spd-up",
@@ -123,7 +171,15 @@
           "evolution_stage_key": "legendary",
           "evolution_stage_name": "Legendary",
           "rarity_family": "Legendary",
-          "plus_rank": 0
+          "plus_rank": 0,
+          "current_rune_effect": {
+            "effect_text": "Circle speed increases by 100%",
+            "effect_semantics": "upgrade_delta"
+          },
+          "icon": {
+            "availability": "runtime_local_or_placeholder",
+            "route": "/catalog/runes/spin-spd-up/icon"
+          }
         },
         {
           "slug": "sharp-arrow",
@@ -133,7 +189,15 @@
           "evolution_stage_key": "legendary",
           "evolution_stage_name": "Legendary",
           "rarity_family": "Legendary",
-          "plus_rank": 0
+          "plus_rank": 0,
+          "current_rune_effect": {
+            "effect_text": "Main weapon DMG increases by 20%",
+            "effect_semantics": "upgrade_delta"
+          },
+          "icon": {
+            "availability": "runtime_local_or_placeholder",
+            "route": "/catalog/runes/sharp-arrow/icon"
+          }
         },
         {
           "slug": "giant-meteor",
@@ -143,7 +207,15 @@
           "evolution_stage_key": "legendary",
           "evolution_stage_name": "Legendary",
           "rarity_family": "Legendary",
-          "plus_rank": 0
+          "plus_rank": 0,
+          "current_rune_effect": {
+            "effect_text": "After absorbing a Meteor Potion, 50% chance to summon 1 extra Meteor",
+            "effect_semantics": "ambiguous"
+          },
+          "icon": {
+            "availability": "runtime_local_or_placeholder",
+            "route": "/catalog/runes/giant-meteor/icon"
+          }
         },
         {
           "slug": "frostshock-seal",
@@ -153,7 +225,15 @@
           "evolution_stage_key": "legendary",
           "evolution_stage_name": "Legendary",
           "rarity_family": "Legendary",
-          "plus_rank": 0
+          "plus_rank": 0,
+          "current_rune_effect": {
+            "effect_text": "Freezing deepens enemy injuries by 30%",
+            "effect_semantics": "ambiguous"
+          },
+          "icon": {
+            "availability": "runtime_local_or_placeholder",
+            "route": "/catalog/runes/frostshock-seal/icon"
+          }
         },
         {
           "slug": "arrow-of-echoes",
@@ -163,7 +243,15 @@
           "evolution_stage_key": "legendary",
           "evolution_stage_name": "Legendary",
           "rarity_family": "Legendary",
-          "plus_rank": 0
+          "plus_rank": 0,
+          "current_rune_effect": {
+            "effect_text": "Starting skill: Diagonal Arrow",
+            "effect_semantics": "ambiguous"
+          },
+          "icon": {
+            "availability": "runtime_local_or_placeholder",
+            "route": "/catalog/runes/arrow-of-echoes/icon"
+          }
         },
         {
           "slug": "pulsing-orb",
@@ -173,7 +261,12 @@
           "evolution_stage_key": "epic-plus-2",
           "evolution_stage_name": "Epic +2",
           "rarity_family": "Epic",
-          "plus_rank": 2
+          "plus_rank": 2,
+          "current_rune_effect": null,
+          "icon": {
+            "availability": "runtime_local_or_placeholder",
+            "route": "/catalog/runes/pulsing-orb/icon"
+          }
         }
       ],
       "unknown_rune_slots": []

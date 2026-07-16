@@ -6,11 +6,31 @@ from pathlib import Path
 from sqlalchemy import select
 from sqlalchemy.orm import Session, joinedload
 
-from app.models import AccountRune, AccountRuneSlotConfig, Build, BuildRune
+from app.models import AccountRune, AccountRuneSlotConfig, Build, BuildRune, RuneDefinition
 
 
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 DEFAULT_BUILD_LIBRARY_PATH = Path("shared/build_library.json")
+
+
+def _rune_payload(link: BuildRune) -> dict:
+    rune = link.account_rune
+    tier = next((item for item in rune.rune_definition.tiers if item.evolution_stage_id == rune.evolution_stage_id), None)
+    return {
+        "slug": rune.rune_definition.slug,
+        "category": rune.rune_definition.category,
+        "slot_label": link.slot_label,
+        "evolution_level": rune.evolution_stage.evolution_level,
+        "evolution_stage_key": rune.evolution_stage.stage_key,
+        "evolution_stage_name": rune.evolution_stage.display_name,
+        "rarity_family": rune.evolution_stage.rarity_family,
+        "plus_rank": rune.evolution_stage.plus_rank or 0,
+        "current_rune_effect": None if tier is None else {
+            "effect_text": tier.effect_text,
+            "effect_semantics": tier.effect_semantics,
+        },
+        "icon": {"availability": "runtime_local_or_placeholder", "route": f"/catalog/runes/{rune.rune_definition.slug}/icon"},
+    }
 
 
 def create_build_library(db: Session) -> dict:
@@ -21,7 +41,7 @@ def create_build_library(db: Session) -> dict:
         select(Build)
         .options(
             joinedload(Build.hero),
-            joinedload(Build.rune_links).joinedload(BuildRune.account_rune).joinedload(AccountRune.rune_definition),
+            joinedload(Build.rune_links).joinedload(BuildRune.account_rune).joinedload(AccountRune.rune_definition).joinedload(RuneDefinition.tiers),
             joinedload(Build.rune_links).joinedload(BuildRune.account_rune).joinedload(AccountRune.evolution_stage),
             joinedload(Build.unknown_rune_slots),
         )
@@ -52,16 +72,7 @@ def create_build_library(db: Session) -> dict:
                 "available_slots": sum(capacity.values()),
                 "completeness": f"{len(build.rune_links)}/{sum(capacity.values())}",
                 "runes": [
-                    {
-                        "slug": link.account_rune.rune_definition.slug,
-                        "category": link.account_rune.rune_definition.category,
-                        "slot_label": link.slot_label,
-                        "evolution_level": link.account_rune.evolution_stage.evolution_level,
-                        "evolution_stage_key": link.account_rune.evolution_stage.stage_key,
-                        "evolution_stage_name": link.account_rune.evolution_stage.display_name,
-                        "rarity_family": link.account_rune.evolution_stage.rarity_family,
-                        "plus_rank": link.account_rune.evolution_stage.plus_rank or 0,
-                    }
+                    _rune_payload(link)
                     for link in sorted(build.rune_links, key=lambda value: (value.slot_label or "", value.account_rune.rune_definition.slug))
                 ],
                 "unknown_rune_slots": [
