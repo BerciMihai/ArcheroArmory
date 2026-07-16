@@ -9,10 +9,20 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models import AccountProfile, AccountRune, Hero, RuneDefinition
+from app.models import (
+    AccountProfile,
+    AccountRune,
+    AccountRuneSlotConfig,
+    Build,
+    BuildRune,
+    BuildUnknownRuneSlot,
+    Hero,
+    RuneDefinition,
+    RUNE_CATEGORIES,
+)
 
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 MANIFEST_KEYS = {
     "schema_version",
     "account_display_name",
@@ -21,6 +31,8 @@ MANIFEST_KEYS = {
     "observation_date",
     "verification_method",
     "catalog_source_revision",
+    "slot_configuration",
+    "observed_equipped_snapshot",
     "runes",
 }
 RUNE_KEYS = {
@@ -33,6 +45,18 @@ RUNE_KEYS = {
     "verified",
     "notes",
 }
+SLOT_CONFIG_KEYS = {"category", "unlocked_slots", "game_max_slots", "unlock_notes"}
+OBSERVED_KEYS = {
+    "name",
+    "status",
+    "confidence",
+    "occupied_slots",
+    "completeness",
+    "consistency_warning",
+    "identified_rune_slugs",
+    "unidentified_slots",
+}
+UNKNOWN_SLOT_KEYS = {"category", "slot_index", "label"}
 
 
 class ManifestValidationError(ValueError):
@@ -90,6 +114,71 @@ def validate_manifest(payload: Any) -> dict[str, Any]:
             raise ManifestValidationError(f"Rune {slug} has an invalid equipped_slot.")
         if item["notes"] is not None and not isinstance(item["notes"], str):
             raise ManifestValidationError(f"Rune {slug} has invalid notes.")
+
+    configurations = payload["slot_configuration"]
+    if not isinstance(configurations, list) or len(configurations) != len(RUNE_CATEGORIES):
+        raise ManifestValidationError("slot_configuration must contain all four rune categories.")
+    config_by_category = {}
+    for item in configurations:
+        if not isinstance(item, dict) or set(item) != SLOT_CONFIG_KEYS:
+            raise ManifestValidationError(f"Slot configuration fields must be exactly: {sorted(SLOT_CONFIG_KEYS)}")
+        category = item["category"]
+        if category not in RUNE_CATEGORIES or category in config_by_category:
+            raise ManifestValidationError(f"Invalid or duplicate slot category: {category}")
+        if (
+            not isinstance(item["unlocked_slots"], int)
+            or not isinstance(item["game_max_slots"], int)
+            or item["unlocked_slots"] < 0
+            or item["game_max_slots"] < item["unlocked_slots"]
+        ):
+            raise ManifestValidationError(f"Invalid slot capacity for {category}.")
+        if item["unlock_notes"] is not None and not isinstance(item["unlock_notes"], str):
+            raise ManifestValidationError(f"Invalid slot notes for {category}.")
+        config_by_category[category] = item
+    if set(config_by_category) != set(RUNE_CATEGORIES):
+        raise ManifestValidationError("slot_configuration categories are incomplete.")
+
+    observed = payload["observed_equipped_snapshot"]
+    if not isinstance(observed, dict) or set(observed) != OBSERVED_KEYS:
+        raise ManifestValidationError(f"Observed snapshot fields must be exactly: {sorted(OBSERVED_KEYS)}")
+    if observed["status"] not in {"draft", "validated"} or observed["confidence"] not in {
+        "low",
+        "medium",
+        "high",
+    }:
+        raise ManifestValidationError("Observed snapshot status or confidence is invalid.")
+    if not isinstance(observed["occupied_slots"], int) or observed["occupied_slots"] < 0:
+        raise ManifestValidationError("Observed occupied_slots must be a non-negative integer.")
+    identified = observed["identified_rune_slugs"]
+    if not isinstance(identified, list) or len(identified) != len(set(identified)):
+        raise ManifestValidationError("Observed identified_rune_slugs must be a unique array.")
+    manifest_slugs = {item["slug"] for item in payload["runes"]}
+    equipped_slugs = {item["slug"] for item in payload["runes"] if item["equipped"]}
+    if set(identified) != equipped_slugs or not set(identified).issubset(manifest_slugs):
+        raise ManifestValidationError("Observed identified runes must exactly match equipped manifest runes.")
+    unknown = observed["unidentified_slots"]
+    if not isinstance(unknown, list):
+        raise ManifestValidationError("Observed unidentified_slots must be an array.")
+    unknown_identities = set()
+    for item in unknown:
+        if not isinstance(item, dict) or set(item) != UNKNOWN_SLOT_KEYS:
+            raise ManifestValidationError(f"Unknown slot fields must be exactly: {sorted(UNKNOWN_SLOT_KEYS)}")
+        identity = (item["category"], item["slot_index"])
+        if (
+            item["category"] not in config_by_category
+            or not isinstance(item["slot_index"], int)
+            or item["slot_index"] < 1
+            or item["slot_index"] > config_by_category[item["category"]]["unlocked_slots"]
+            or identity in unknown_identities
+            or not isinstance(item["label"], str)
+            or not item["label"].strip()
+        ):
+            raise ManifestValidationError(f"Invalid unidentified slot: {item}")
+        unknown_identities.add(identity)
+    if len(identified) + len(unknown) != observed["occupied_slots"]:
+        raise ManifestValidationError("Observed identified and unidentified slots do not match occupied_slots.")
+    if observed["occupied_slots"] != sum(item["unlocked_slots"] for item in configurations):
+        raise ManifestValidationError("Observed occupancy must match the account's currently unlocked slot capacity.")
     return payload
 
 
@@ -115,6 +204,16 @@ def _report(payload: dict[str, Any], definitions: dict[str, RuneDefinition], dry
         "hero_added": 0,
         "hero_updated": 0,
         "hero_unchanged": 0,
+        "slot_configurations_added": 0,
+        "slot_configurations_updated": 0,
+        "slot_configurations_unchanged": 0,
+        "current_build_added": 0,
+        "current_build_updated": 0,
+        "current_build_unchanged": 0,
+        "identified_equipped_slots": len(payload["observed_equipped_snapshot"]["identified_rune_slugs"]),
+        "unidentified_equipped_slots": len(payload["observed_equipped_snapshot"]["unidentified_slots"]),
+        "observed_occupied_slots": payload["observed_equipped_snapshot"]["occupied_slots"],
+        "consistency_warning": payload["observed_equipped_snapshot"]["consistency_warning"],
     }
 
 
@@ -169,6 +268,26 @@ def import_manifest(db: Session, payload: dict[str, Any], *, dry_run: bool = Tru
     else:
         report["hero_unchanged"] = 1
 
+    existing_configs = {
+        item.category: item
+        for item in (
+            db.scalars(select(AccountRuneSlotConfig).where(AccountRuneSlotConfig.account_id == profile.id)).all()
+            if profile
+            else []
+        )
+    }
+    for item in payload["slot_configuration"]:
+        existing = existing_configs.get(item["category"])
+        if existing is None:
+            report["slot_configurations_added"] += 1
+        elif any(
+            getattr(existing, key) != item[key]
+            for key in ("unlocked_slots", "game_max_slots", "unlock_notes")
+        ):
+            report["slot_configurations_updated"] += 1
+        else:
+            report["slot_configurations_unchanged"] += 1
+
     desired_fields = (
         "rarity",
         "enhancement_level",
@@ -187,6 +306,41 @@ def import_manifest(db: Session, payload: dict[str, Any], *, dry_run: bool = Tru
             report["runes_updated"] += 1
         else:
             report["runes_unchanged"] += 1
+
+    observed = payload["observed_equipped_snapshot"]
+    current_build = db.scalar(select(Build).where(Build.name == observed["name"]))
+    desired_slugs = set(observed["identified_rune_slugs"])
+    desired_unknown = {
+        (item["category"], item["slot_index"], item["label"])
+        for item in observed["unidentified_slots"]
+    }
+    existing_slugs = (
+        {link.account_rune.rune_definition.slug for link in current_build.rune_links}
+        if current_build
+        else set()
+    )
+    existing_unknown = (
+        {(item.category, item.slot_index, item.label) for item in current_build.unknown_rune_slots}
+        if current_build
+        else set()
+    )
+    desired_build_values = {
+        "purpose": "Observed account state",
+        "status": observed["status"],
+        "confidence": observed["confidence"],
+        "notes": observed["consistency_warning"],
+    }
+    if current_build is None:
+        report["current_build_added"] = 1
+    elif (
+        any(getattr(current_build, key) != value for key, value in desired_build_values.items())
+        or existing_slugs != desired_slugs
+        or existing_unknown != desired_unknown
+        or (hero and current_build.hero_id != hero.id)
+    ):
+        report["current_build_updated"] = 1
+    else:
+        report["current_build_unchanged"] = 1
 
     if dry_run:
         return report
@@ -208,6 +362,16 @@ def import_manifest(db: Session, payload: dict[str, Any], *, dry_run: bool = Tru
         for item in other_active:
             item.active = False
 
+        db.flush()
+        for item in payload["slot_configuration"]:
+            config = existing_configs.get(item["category"])
+            if config is None:
+                config = AccountRuneSlotConfig(account_id=profile.id, category=item["category"])
+                db.add(config)
+            for key in ("unlocked_slots", "game_max_slots", "unlock_notes"):
+                setattr(config, key, item[key])
+
+        account_runes_by_slug: dict[str, AccountRune] = {}
         for item in payload["runes"]:
             definition = definitions[item["slug"]]
             existing = existing_by_definition.get(definition.id, [])
@@ -221,6 +385,28 @@ def import_manifest(db: Session, payload: dict[str, Any], *, dry_run: bool = Tru
                 db.add(account_rune)
             for key in desired_fields:
                 setattr(account_rune, key, item[key])
+            account_runes_by_slug[item["slug"]] = account_rune
+        db.flush()
+
+        if current_build is None:
+            current_build = Build(name=observed["name"], hero_id=hero.id)
+            db.add(current_build)
+        current_build.hero_id = hero.id
+        for key, value in desired_build_values.items():
+            setattr(current_build, key, value)
+        target_ids = {account_runes_by_slug[slug].id for slug in observed["identified_rune_slugs"]}
+        if {link.account_rune_id for link in current_build.rune_links} != target_ids:
+            current_build.rune_links = [BuildRune(account_rune_id=item_id) for item_id in sorted(target_ids)]
+        if {(item.category, item.slot_index, item.label) for item in current_build.unknown_rune_slots} != desired_unknown:
+            current_build.unknown_rune_slots = [
+                BuildUnknownRuneSlot(
+                    category=item["category"],
+                    slot_index=item["slot_index"],
+                    label=item["label"],
+                    notes="Identity not yet matched to a catalog inventory record.",
+                )
+                for item in observed["unidentified_slots"]
+            ]
         db.commit()
     except Exception:
         db.rollback()

@@ -20,6 +20,7 @@ from app.database import get_db
 from app.models import (
     AccountProfile,
     AccountRune,
+    AccountRuneSlotConfig,
     Build,
     BuildEquipment,
     BuildPet,
@@ -104,6 +105,7 @@ def build_query():
         joinedload(Build.equipment_links).joinedload(BuildEquipment.equipment),
         joinedload(Build.relic_links).joinedload(BuildRelic.relic),
         joinedload(Build.pet_links).joinedload(BuildPet.pet),
+        joinedload(Build.unknown_rune_slots),
     )
 
 
@@ -158,16 +160,36 @@ def equipment_workspace(request: Request, db: Session, **values):
 
 def build_workspace(request: Request, db: Session, **values):
     builds = db.scalars(build_query().order_by(Build.name)).unique().all()
-    return render(request, "partials/builds_workspace.html", "builds", builds=builds, **values)
+    return render(
+        request,
+        "partials/builds_workspace.html",
+        "builds",
+        builds=builds,
+        **build_form_options(db),
+        **values,
+    )
 
 
 def build_form_options(db: Session) -> dict:
+    profile = current_account(db)
+    slot_configurations = {
+        item.category: item
+        for item in (
+            db.scalars(
+                select(AccountRuneSlotConfig).where(AccountRuneSlotConfig.account_id == profile.id)
+            ).all()
+            if profile
+            else []
+        )
+    }
     return {
         "heroes": db.scalars(select(Hero).order_by(Hero.name)).all(),
         "runes": db.scalars(select(AccountRune).options(joinedload(AccountRune.rune_definition)).join(AccountRune.rune_definition).order_by(RuneDefinition.category, RuneDefinition.canonical_name, AccountRune.rarity)).all(),
         "equipment": db.scalars(select(Equipment).order_by(Equipment.slot, Equipment.name)).all(),
         "relics": db.scalars(select(Relic).order_by(Relic.name)).all(),
         "pets": db.scalars(select(Pet).order_by(Pet.name)).all(),
+        "slot_configurations": slot_configurations,
+        "categories": RUNE_CATEGORIES,
     }
 
 
@@ -698,7 +720,7 @@ def equipment_delete(item_id: int, request: Request, db: Session = Depends(get_d
 @app.get("/builds", response_class=HTMLResponse)
 def builds_page(request: Request, db: Session = Depends(get_db)):
     builds = db.scalars(build_query().order_by(Build.name)).unique().all()
-    return render(request, "builds.html", "builds", builds=builds)
+    return render(request, "builds.html", "builds", builds=builds, **build_form_options(db))
 
 
 @app.get("/builds/new", response_class=HTMLResponse)
@@ -723,7 +745,14 @@ def build_edit(build_id: int, request: Request, db: Session = Depends(get_db)):
 async def save_build(request: Request, db: Session, build: Build | None):
     same_origin_write(request)
     form = await request.form()
-    raw = {"name": form.get("name"), "purpose": form.get("purpose"), "hero_id": form.get("hero_id"), "notes": form.get("notes")}
+    raw = {
+        "name": form.get("name"),
+        "purpose": form.get("purpose"),
+        "hero_id": form.get("hero_id"),
+        "notes": form.get("notes"),
+        "status": form.get("status") or "draft",
+        "confidence": form.get("confidence") or None,
+    }
     try:
         values = BuildInput.model_validate(raw)
     except ValidationError as exc:
@@ -749,10 +778,65 @@ async def save_build(request: Request, db: Session, build: Build | None):
         slots = {item_id: (form.get(f"{prefix}_slot_{item_id}") or None) for item_id in ids}
         selected[f"{prefix}s" if prefix != "equipment" else "equipment"] = slots
         links[prefix] = [link_model(**{id_field: item_id}, slot_label=slots[item_id]) for item_id in ids]
+    slot_configurations = build_form_options(db)["slot_configurations"]
+    rune_ids = set(selected.get("runes", {}))
+    rune_categories = {
+        rune_id: category
+        for rune_id, category in db.execute(
+            select(AccountRune.id, RuneDefinition.category)
+            .join(RuneDefinition, RuneDefinition.id == AccountRune.rune_definition_id)
+            .where(AccountRune.id.in_(rune_ids))
+        ).all()
+    }
+    category_counts = {
+        category: sum(item_category == category for item_category in rune_categories.values())
+        for category in RUNE_CATEGORIES
+    }
+    exceeded = [
+        f"{category}: {category_counts[category]} selected, {config.unlocked_slots} unlocked"
+        for category, config in slot_configurations.items()
+        if category_counts[category] > config.unlocked_slots
+    ]
+    if exceeded:
+        return render(
+            request,
+            "partials/build_form.html",
+            "builds",
+            status_code=422,
+            build=build,
+            values=raw,
+            errors={"associations": "Rune slot capacity exceeded. " + "; ".join(exceeded)},
+            selected=selected,
+            **build_form_options(db),
+        )
+    incomplete = [
+        f"{category}: {category_counts[category]} / {config.unlocked_slots}"
+        for category, config in slot_configurations.items()
+        if category_counts[category] != config.unlocked_slots
+    ]
+    if values.status == "validated" and incomplete:
+        return render(
+            request,
+            "partials/build_form.html",
+            "builds",
+            status_code=422,
+            build=build,
+            values=raw,
+            errors={
+                "associations": "A validated build must configure every unlocked rune slot. " + "; ".join(incomplete)
+            },
+            selected=selected,
+            **build_form_options(db),
+        )
     if build is None:
         build = Build()
         db.add(build)
-    build.name, build.purpose, build.hero_id, build.notes = values.name, values.purpose, values.hero_id, values.notes
+    build.name = values.name
+    build.purpose = values.purpose
+    build.hero_id = values.hero_id
+    build.notes = values.notes
+    build.status = values.status
+    build.confidence = values.confidence
     build.rune_links = links["rune"]
     build.equipment_links = links["equipment"]
     build.relic_links = links["relic"]

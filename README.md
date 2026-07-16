@@ -215,7 +215,7 @@ The SQLite database stays on the laptop and is never committed. A deterministic 
 python -m app.export_snapshot
 ```
 
-Snapshot schema v2 includes a catalog schema version, represents owned runes with stable catalog slugs, and makes builds reference account inventory entry IDs. It does not duplicate full catalog descriptions or tier effects inside every owned rune. The importer remains compatible with snapshot schema v1 and upgrades old rune/build references during validation.
+Snapshot schema v3 includes a catalog schema version, represents owned runes with stable catalog slugs, records account-specific rune slot configuration and unidentified observed build slots, and makes builds reference account inventory entry IDs. It does not duplicate full catalog descriptions or tier effects inside every owned rune. The importer remains compatible with snapshot schemas v1 and v2 and upgrades old rune/build references during validation.
 
 The exporter:
 
@@ -267,6 +267,12 @@ python -m app.account.import_manifest shared\import_manifests\boszmeg-runes-2026
 ```
 
 The importer requires every stable slug to exist in the global catalog, preserves existing `AccountRune` IDs and saved-build associations, never deletes unlisted inventory, and stops on ambiguous duplicate inventory records. Reapplying an unchanged manifest is idempotent.
+
+The manifest also records account-specific rune slot capacity. Boszmeg currently has 4 Enhancement, 4 Ability, 2 Blessing, and 2 Etched slots unlocked. The game maximum recorded for Etched is 3, but the third slot is still locked for this account. Etched unlock conditions are retained as account observation notes rather than global rules.
+
+The observed `Current Equipped` build is intentionally a **draft** with **medium** confidence. The capture shows all 12 unlocked slots occupied, while only nine rune identities are currently confirmed. Enhancement slot 4, Ability slot 4, and Blessing slot 2 therefore remain explicit unidentified slots; no fictitious `AccountRune` records are created. The UI reports `9 / 12 slots configured` and keeps the consistency warning until those icons are matched exactly.
+
+Build validation uses the current account configuration: at most 4 Enhancement, 4 Ability, 2 Blessing, and 2 Etched runes. Drafts may leave slots empty. A build cannot be marked validated until every currently unlocked rune slot has an identified inventory rune.
 
 Generate the deterministic analysis input used for future user-directed build work:
 

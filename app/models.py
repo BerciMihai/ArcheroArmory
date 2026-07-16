@@ -29,6 +29,8 @@ CATALOG_CONFLICT_RESOLUTIONS = (
     "manually_edited",
     "deferred",
 )
+BUILD_STATUSES = ("draft", "validated")
+BUILD_CONFIDENCE_LEVELS = ("low", "medium", "high")
 
 
 def utc_now() -> datetime:
@@ -51,7 +53,32 @@ class AccountProfile(TimestampMixin, Base):
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
 
     account_runes: Mapped[list[AccountRune]] = relationship(back_populates="account")
+    rune_slot_configurations: Mapped[list[AccountRuneSlotConfig]] = relationship(
+        back_populates="account", cascade="all, delete-orphan"
+    )
     import_sessions: Mapped[list[ImportSession]] = relationship(back_populates="account")
+
+
+class AccountRuneSlotConfig(TimestampMixin, Base):
+    __tablename__ = "account_rune_slot_configurations"
+    __table_args__ = (
+        CheckConstraint(
+            "category IN ('Enhancement', 'Ability', 'Blessing', 'Etched')",
+            name="ck_account_rune_slot_configurations_category",
+        ),
+        CheckConstraint("unlocked_slots >= 0", name="ck_account_rune_slot_configurations_unlocked_nonnegative"),
+        CheckConstraint("game_max_slots >= unlocked_slots", name="ck_account_rune_slot_configurations_max_gte_unlocked"),
+        UniqueConstraint("account_id", "category", name="uq_account_rune_slot_configurations_account_category"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    account_id: Mapped[int] = mapped_column(ForeignKey("account_profiles.id", ondelete="CASCADE"), index=True)
+    category: Mapped[str] = mapped_column(String(30), index=True)
+    unlocked_slots: Mapped[int] = mapped_column(Integer, nullable=False)
+    game_max_slots: Mapped[int] = mapped_column(Integer, nullable=False)
+    unlock_notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+    account: Mapped[AccountProfile] = relationship(back_populates="rune_slot_configurations")
 
 
 class Hero(TimestampMixin, Base):
@@ -386,18 +413,30 @@ class Pet(TimestampMixin, Base):
 
 class Build(TimestampMixin, Base):
     __tablename__ = "builds"
+    __table_args__ = (
+        CheckConstraint("status IN ('draft', 'validated')", name="ck_builds_status"),
+        CheckConstraint(
+            "confidence IS NULL OR confidence IN ('low', 'medium', 'high')",
+            name="ck_builds_confidence",
+        ),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(String(100), unique=True)
     purpose: Mapped[str] = mapped_column(String(100))
     hero_id: Mapped[int] = mapped_column(ForeignKey("heroes.id", ondelete="RESTRICT"), index=True)
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    status: Mapped[str] = mapped_column(String(20), default="draft", nullable=False, index=True)
+    confidence: Mapped[str | None] = mapped_column(String(20), nullable=True)
 
     hero: Mapped[Hero] = relationship(back_populates="builds")
     rune_links: Mapped[list[BuildRune]] = relationship(back_populates="build", cascade="all, delete-orphan")
     equipment_links: Mapped[list[BuildEquipment]] = relationship(back_populates="build", cascade="all, delete-orphan")
     relic_links: Mapped[list[BuildRelic]] = relationship(back_populates="build", cascade="all, delete-orphan")
     pet_links: Mapped[list[BuildPet]] = relationship(back_populates="build", cascade="all, delete-orphan")
+    unknown_rune_slots: Mapped[list[BuildUnknownRuneSlot]] = relationship(
+        back_populates="build", cascade="all, delete-orphan"
+    )
 
 
 class BuildRune(Base):
@@ -409,6 +448,27 @@ class BuildRune(Base):
 
     build: Mapped[Build] = relationship(back_populates="rune_links")
     account_rune: Mapped[AccountRune] = relationship(back_populates="build_links")
+
+
+class BuildUnknownRuneSlot(TimestampMixin, Base):
+    __tablename__ = "build_unknown_rune_slots"
+    __table_args__ = (
+        CheckConstraint(
+            "category IN ('Enhancement', 'Ability', 'Blessing', 'Etched')",
+            name="ck_build_unknown_rune_slots_category",
+        ),
+        CheckConstraint("slot_index > 0", name="ck_build_unknown_rune_slots_index_positive"),
+        UniqueConstraint("build_id", "category", "slot_index", name="uq_build_unknown_rune_slots_identity"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    build_id: Mapped[int] = mapped_column(ForeignKey("builds.id", ondelete="CASCADE"), index=True)
+    category: Mapped[str] = mapped_column(String(30), index=True)
+    slot_index: Mapped[int] = mapped_column(Integer, nullable=False)
+    label: Mapped[str] = mapped_column(String(100), nullable=False)
+    notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+    build: Mapped[Build] = relationship(back_populates="unknown_rune_slots")
 
 
 class BuildEquipment(Base):

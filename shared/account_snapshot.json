@@ -1,5 +1,5 @@
 {
-  "schema_version": 2,
+  "schema_version": 3,
   "catalog_schema_version": 2,
   "account_profile": {
     "id": 1,
@@ -10,6 +10,44 @@
     "created_at": "2026-07-14T15:03:14Z",
     "updated_at": "2026-07-16T15:09:24Z"
   },
+  "account_rune_slot_configurations": [
+    {
+      "account_id": 1,
+      "category": "Ability",
+      "unlocked_slots": 4,
+      "game_max_slots": 4,
+      "unlock_notes": "All four Ability slots are confirmed available for this account.",
+      "created_at": "2026-07-16T15:57:32Z",
+      "updated_at": "2026-07-16T15:57:32Z"
+    },
+    {
+      "account_id": 1,
+      "category": "Blessing",
+      "unlocked_slots": 2,
+      "game_max_slots": 2,
+      "unlock_notes": "Both Blessing slots are confirmed available for this account.",
+      "created_at": "2026-07-16T15:57:32Z",
+      "updated_at": "2026-07-16T15:57:32Z"
+    },
+    {
+      "account_id": 1,
+      "category": "Enhancement",
+      "unlocked_slots": 4,
+      "game_max_slots": 4,
+      "unlock_notes": "All four Enhancement slots are confirmed available for this account.",
+      "created_at": "2026-07-16T15:57:32Z",
+      "updated_at": "2026-07-16T15:57:32Z"
+    },
+    {
+      "account_id": 1,
+      "category": "Etched",
+      "unlocked_slots": 2,
+      "game_max_slots": 3,
+      "unlock_notes": "Account observation: the first Etched slot unlocks when all equipped non-Etched runes are at least Epic +2; the second unlocks when they are Legendary; the third remains locked. These are account observation notes, not global game rules.",
+      "created_at": "2026-07-16T15:57:32Z",
+      "updated_at": "2026-07-16T15:57:32Z"
+    }
+  ],
   "heroes": [
     {
       "id": 1,
@@ -521,5 +559,78 @@
   ],
   "relics": [],
   "pets": [],
-  "builds": []
+  "builds": [
+    {
+      "id": 1,
+      "name": "Current Equipped",
+      "purpose": "Observed account state",
+      "hero_id": 1,
+      "notes": "Expected 12 equipped runes from observed slot occupancy, but only 9 inventory records are currently identified as equipped",
+      "status": "draft",
+      "confidence": "medium",
+      "runes": [
+        {
+          "account_rune_id": 1,
+          "slot_label": null
+        },
+        {
+          "account_rune_id": 23,
+          "slot_label": null
+        },
+        {
+          "account_rune_id": 24,
+          "slot_label": null
+        },
+        {
+          "account_rune_id": 4,
+          "slot_label": null
+        },
+        {
+          "account_rune_id": 15,
+          "slot_label": null
+        },
+        {
+          "account_rune_id": 26,
+          "slot_label": null
+        },
+        {
+          "account_rune_id": 25,
+          "slot_label": null
+        },
+        {
+          "account_rune_id": 3,
+          "slot_label": null
+        },
+        {
+          "account_rune_id": 2,
+          "slot_label": null
+        }
+      ],
+      "unknown_rune_slots": [
+        {
+          "category": "Ability",
+          "slot_index": 4,
+          "label": "Ability slot 4",
+          "notes": "Identity not yet matched to a catalog inventory record."
+        },
+        {
+          "category": "Blessing",
+          "slot_index": 2,
+          "label": "Blessing slot 2",
+          "notes": "Identity not yet matched to a catalog inventory record."
+        },
+        {
+          "category": "Enhancement",
+          "slot_index": 4,
+          "label": "Enhancement slot 4",
+          "notes": "Identity not yet matched to a catalog inventory record."
+        }
+      ],
+      "equipment": [],
+      "relics": [],
+      "pets": [],
+      "created_at": "2026-07-16T15:57:32Z",
+      "updated_at": "2026-07-16T15:57:32Z"
+    }
+  ]
 }

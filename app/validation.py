@@ -55,6 +55,8 @@ class BuildInput(FormModel):
     purpose: str = Field(min_length=1, max_length=100)
     hero_id: int = Field(gt=0)
     notes: str | None = None
+    status: Literal["draft", "validated"] = "draft"
+    confidence: Literal["low", "medium", "high"] | None = None
 
 
 class RuneDefinitionInput(FormModel):

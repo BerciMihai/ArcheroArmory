@@ -12,6 +12,9 @@ from sqlalchemy.orm import Session, joinedload
 from app.models import (
     AccountProfile,
     AccountRune,
+    AccountRuneSlotConfig,
+    Build,
+    BuildRune,
     CatalogSourceRecord,
     Hero,
     RuneBaseStat,
@@ -93,6 +96,17 @@ def _catalog_revision(definitions: list[RuneDefinition]) -> str | None:
 def create_build_context(db: Session) -> dict[str, Any]:
     profile = db.scalar(select(AccountProfile).order_by(AccountProfile.id).limit(1))
     active_hero = db.scalar(select(Hero).where(Hero.active.is_(True)).order_by(Hero.id).limit(1))
+    slot_configurations = db.scalars(
+        select(AccountRuneSlotConfig).order_by(AccountRuneSlotConfig.category)
+    ).all()
+    current_build = db.scalars(
+        select(Build)
+        .options(
+            joinedload(Build.rune_links).joinedload(BuildRune.account_rune).joinedload(AccountRune.rune_definition),
+            joinedload(Build.unknown_rune_slots),
+        )
+        .where(Build.name == "Current Equipped")
+    ).unique().first()
     definitions = db.scalars(
         select(RuneDefinition)
         .options(
@@ -188,6 +202,33 @@ def create_build_context(db: Session) -> dict[str, Any]:
         if any(item["category"] == category for item in equipped)
     }
     owned_slugs = {item["slug"] for item in owned_payload}
+    total_capacity = sum(item.unlocked_slots for item in slot_configurations)
+    unknown_slots = (
+        [
+            {
+                "category": item.category,
+                "slot_index": item.slot_index,
+                "label": item.label,
+            }
+            for item in sorted(current_build.unknown_rune_slots, key=lambda item: (item.category, item.slot_index))
+        ]
+        if current_build
+        else []
+    )
+    observed_occupied = len(equipped) + len(unknown_slots)
+    configuration_by_category = {item.category: item for item in slot_configurations}
+    slot_occupancy_by_category = {
+        category: {
+            "identified": len(equipped_by_category.get(category, [])),
+            "unidentified": sum(item["category"] == category for item in unknown_slots),
+            "occupied": len(equipped_by_category.get(category, []))
+            + sum(item["category"] == category for item in unknown_slots),
+            "unlocked_capacity": configuration_by_category[category].unlocked_slots,
+            "game_max_slots": configuration_by_category[category].game_max_slots,
+        }
+        for category in RUNE_CATEGORIES
+        if category in configuration_by_category
+    }
     alternatives = {
         category: [
             {
@@ -209,11 +250,28 @@ def create_build_context(db: Session) -> dict[str, Any]:
             "active_hero": active_hero.name if active_hero else None,
             "catalog_revision": revision,
         },
+        "rune_slot_configuration": [
+            {
+                "category": item.category,
+                "unlocked_slots": item.unlocked_slots,
+                "game_max_slots": item.game_max_slots,
+                "unlock_notes": item.unlock_notes,
+            }
+            for item in slot_configurations
+        ],
         "owned_runes": owned_payload,
         "current_equipped_summary": {
-            "count": len(equipped),
+            "identified_count": len(equipped),
+            "observed_occupied_slots": observed_occupied,
+            "current_capacity": total_capacity,
+            "completeness": f"{len(equipped)}/{total_capacity} identified" if total_capacity else None,
+            "status": current_build.status if current_build else "draft",
+            "confidence": current_build.confidence if current_build else None,
+            "consistency_warning": current_build.notes if current_build and unknown_slots else None,
             "runes": [item["slug"] for item in equipped],
             "by_category": equipped_by_category,
+            "slot_occupancy_by_category": slot_occupancy_by_category,
+            "unidentified_slots": unknown_slots,
         },
         "catalog_alternatives": alternatives,
     }
@@ -225,6 +283,7 @@ def validate_build_context(payload: dict[str, Any]) -> dict[str, Any]:
     if set(payload) != {
         "schema_version",
         "account",
+        "rune_slot_configuration",
         "owned_runes",
         "current_equipped_summary",
         "catalog_alternatives",

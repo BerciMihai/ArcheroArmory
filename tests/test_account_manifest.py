@@ -37,7 +37,7 @@ def seed_catalog(db_session: Session) -> None:
 def test_manifest_validation_and_verified_inventory_shape(db_session):
     seed_catalog(db_session)
     payload = load_manifest(MANIFEST)
-    assert payload["schema_version"] == 1
+    assert payload["schema_version"] == 2
     assert len(payload["runes"]) == 29
     assert len({item["slug"] for item in payload["runes"]}) == 29
     definitions = {
@@ -51,6 +51,21 @@ def test_manifest_validation_and_verified_inventory_shape(db_session):
     assert Counter(item["rarity"] for item in payload["runes"]) == Counter(EXPECTED_RARITIES)
     assert sum(item["equipped"] for item in payload["runes"]) == 9
     assert sum(item["enhancement_level"] > 0 for item in payload["runes"]) == 2
+    assert {item["category"]: item["unlocked_slots"] for item in payload["slot_configuration"]} == {
+        "Enhancement": 4,
+        "Ability": 4,
+        "Blessing": 2,
+        "Etched": 2,
+    }
+    observed = payload["observed_equipped_snapshot"]
+    assert observed["status"] == "draft"
+    assert observed["confidence"] == "medium"
+    assert observed["completeness"] == "9/12 identified"
+    assert [item["label"] for item in observed["unidentified_slots"]] == [
+        "Enhancement slot 4",
+        "Ability slot 4",
+        "Blessing slot 2",
+    ]
     assert next(item for item in payload["runes"] if item["slug"] == "rootguard")["enhancement_level"] == 1
     pulsing = next(item for item in payload["runes"] if item["slug"] == "pulsing-orb")
     assert (pulsing["rarity"], pulsing["enhancement_level"]) == ("Epic", 2)
@@ -65,7 +80,7 @@ def test_manifest_rejects_duplicate_and_unknown_slugs_before_writing(db_session)
         validate_manifest(duplicate)
 
     unknown = json.loads(json.dumps(payload))
-    unknown["runes"][0]["slug"] = "not-in-the-catalog"
+    unknown["runes"][-1]["slug"] = "not-in-the-catalog"
     before = db_session.scalar(select(func.count()).select_from(AccountRune))
     with pytest.raises(ManifestValidationError, match="Unknown catalog rune slugs"):
         import_manifest(db_session, unknown, dry_run=False)
@@ -85,6 +100,8 @@ def test_dry_run_first_apply_and_idempotent_second_apply(db_session):
 
     first = import_manifest(db_session, payload, dry_run=False)
     assert first["runes_added"] == 29
+    assert first["slot_configurations_added"] == 4
+    assert first["current_build_added"] == 1
     assert db_session.scalar(select(func.count()).select_from(AccountRune)) == 29
     second = import_manifest(db_session, payload, dry_run=False)
     assert second["runes_added"] == 0
@@ -92,6 +109,8 @@ def test_dry_run_first_apply_and_idempotent_second_apply(db_session):
     assert second["runes_unchanged"] == 29
     assert second["profile_unchanged"] == 1
     assert second["hero_unchanged"] == 1
+    assert second["slot_configurations_unchanged"] == 4
+    assert second["current_build_unchanged"] == 1
 
 
 def test_existing_rune_id_build_link_and_unlisted_inventory_are_preserved(db_session):
@@ -167,7 +186,21 @@ def test_build_context_joins_catalog_data_and_is_deterministic(db_session, tmp_p
         "catalog_revision": "1848",
     }
     assert len(payload["owned_runes"]) == 29
-    assert payload["current_equipped_summary"]["count"] == 9
+    current = payload["current_equipped_summary"]
+    assert current["identified_count"] == 9
+    assert current["observed_occupied_slots"] == 12
+    assert current["current_capacity"] == 12
+    assert current["completeness"] == "9/12 identified"
+    assert current["status"] == "draft"
+    assert current["confidence"] == "medium"
+    assert len(current["unidentified_slots"]) == 3
+    assert "Expected 12 equipped runes" in current["consistency_warning"]
+    assert current["slot_occupancy_by_category"] == {
+        "Enhancement": {"identified": 3, "unidentified": 1, "occupied": 4, "unlocked_capacity": 4, "game_max_slots": 4},
+        "Ability": {"identified": 3, "unidentified": 1, "occupied": 4, "unlocked_capacity": 4, "game_max_slots": 4},
+        "Blessing": {"identified": 1, "unidentified": 1, "occupied": 2, "unlocked_capacity": 2, "game_max_slots": 2},
+        "Etched": {"identified": 2, "unidentified": 0, "occupied": 2, "unlocked_capacity": 2, "game_max_slots": 3},
+    }
     assert sum(len(items) for items in payload["catalog_alternatives"].values()) == 17
     arrow = next(item for item in payload["owned_runes"] if item["slug"] == "arrow-rain")
     assert arrow["rune_tier"]["rarity"] == "Legendary"
@@ -205,6 +238,10 @@ def test_manifest_snapshot_round_trip_and_my_runes_ui(client, db_session, tmp_pa
     assert write_snapshot(db_session, snapshot_path)
     payload = load_snapshot(snapshot_path)
     assert len(payload["account_runes"]) == 29
+    assert len(payload["account_rune_slot_configurations"]) == 4
+    assert payload["builds"][0]["status"] == "draft"
+    assert payload["builds"][0]["confidence"] == "medium"
+    assert len(payload["builds"][0]["unknown_rune_slots"]) == 3
     assert {item["rune_slug"] for item in payload["account_runes"]} == {
         item["slug"] for item in load_manifest(MANIFEST)["runes"]
     }
