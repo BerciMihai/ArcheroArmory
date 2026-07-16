@@ -857,52 +857,52 @@
       "confidence": "high",
       "runes": [
         {
-          "account_rune_id": 1,
-          "slot_label": null
+          "account_rune_id": 36,
+          "slot_label": "Ability 1"
         },
         {
           "account_rune_id": 23,
-          "slot_label": null
-        },
-        {
-          "account_rune_id": 34,
-          "slot_label": null
+          "slot_label": "Ability 2"
         },
         {
           "account_rune_id": 24,
-          "slot_label": null
-        },
-        {
-          "account_rune_id": 4,
-          "slot_label": null
-        },
-        {
-          "account_rune_id": 15,
-          "slot_label": null
-        },
-        {
-          "account_rune_id": 26,
-          "slot_label": null
-        },
-        {
-          "account_rune_id": 30,
-          "slot_label": null
+          "slot_label": "Ability 3"
         },
         {
           "account_rune_id": 25,
-          "slot_label": null
+          "slot_label": "Ability 4"
         },
         {
-          "account_rune_id": 3,
-          "slot_label": null
+          "account_rune_id": 15,
+          "slot_label": "Blessing 1"
+        },
+        {
+          "account_rune_id": 30,
+          "slot_label": "Blessing 2"
         },
         {
           "account_rune_id": 2,
-          "slot_label": null
+          "slot_label": "Enhancement 1"
         },
         {
-          "account_rune_id": 36,
-          "slot_label": null
+          "account_rune_id": 3,
+          "slot_label": "Enhancement 2"
+        },
+        {
+          "account_rune_id": 4,
+          "slot_label": "Enhancement 3"
+        },
+        {
+          "account_rune_id": 34,
+          "slot_label": "Enhancement 4"
+        },
+        {
+          "account_rune_id": 1,
+          "slot_label": "Etched 1"
+        },
+        {
+          "account_rune_id": 26,
+          "slot_label": "Etched 2"
         }
       ],
       "unknown_rune_slots": [],

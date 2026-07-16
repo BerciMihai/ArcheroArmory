@@ -338,14 +338,19 @@ def import_manifest(db: Session, payload: dict[str, Any], *, dry_run: bool = Tru
         raise ManifestValidationError("Multiple Current Equipped builds exist; rename must be resolved manually.")
     current_build = current_builds[0] if current_builds else None
     desired_slugs = set(observed["identified_rune_slugs"])
+    manifest_by_slug = {item["slug"]: item for item in payload["runes"]}
+    desired_rune_slots = {
+        slug: f"{definitions[slug].category} {manifest_by_slug[slug]['equipped_slot']}"
+        for slug in desired_slugs
+    }
     desired_unknown = {
         (item["category"], item["slot_index"], item["label"])
         for item in observed["unidentified_slots"]
     }
-    existing_slugs = (
-        {link.account_rune.rune_definition.slug for link in current_build.rune_links}
+    existing_rune_slots = (
+        {link.account_rune.rune_definition.slug: link.slot_label for link in current_build.rune_links}
         if current_build
-        else set()
+        else {}
     )
     existing_unknown = (
         {(item.category, item.slot_index, item.label) for item in current_build.unknown_rune_slots}
@@ -363,7 +368,7 @@ def import_manifest(db: Session, payload: dict[str, Any], *, dry_run: bool = Tru
         report["current_build_added"] = 1
     elif (
         any(getattr(current_build, key) != value for key, value in desired_build_values.items())
-        or existing_slugs != desired_slugs
+        or existing_rune_slots != desired_rune_slots
         or existing_unknown != desired_unknown
         or (hero and current_build.hero_id != hero.id)
     ):
@@ -436,9 +441,15 @@ def import_manifest(db: Session, payload: dict[str, Any], *, dry_run: bool = Tru
         current_build.hero_id = hero.id
         for key, value in desired_build_values.items():
             setattr(current_build, key, value)
-        target_ids = {account_runes_by_slug[slug].id for slug in observed["identified_rune_slugs"]}
-        if {link.account_rune_id for link in current_build.rune_links} != target_ids:
-            current_build.rune_links = [BuildRune(account_rune_id=item_id) for item_id in sorted(target_ids)]
+        target_links = {
+            account_runes_by_slug[slug].id: desired_rune_slots[slug]
+            for slug in observed["identified_rune_slugs"]
+        }
+        if {link.account_rune_id: link.slot_label for link in current_build.rune_links} != target_links:
+            current_build.rune_links = [
+                BuildRune(account_rune_id=item_id, slot_label=target_links[item_id])
+                for item_id in sorted(target_links)
+            ]
         if {(item.category, item.slot_index, item.label) for item in current_build.unknown_rune_slots} != desired_unknown:
             current_build.unknown_rune_slots = [
                 BuildUnknownRuneSlot(

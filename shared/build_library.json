@@ -52,11 +52,13 @@
       "notes": null,
       "configured_slots": 12,
       "current_capacity": 12,
+      "available_slots": 12,
+      "completeness": "12/12",
       "runes": [
         {
-          "slug": "arrow-of-echoes",
-          "category": "Etched",
-          "slot_label": null,
+          "slug": "star-of-fury",
+          "category": "Ability",
+          "slot_label": "Ability 1",
           "evolution_level": 7,
           "evolution_stage_key": "legendary",
           "evolution_stage_name": "Legendary",
@@ -66,17 +68,7 @@
         {
           "slug": "arrow-rain",
           "category": "Ability",
-          "slot_label": null,
-          "evolution_level": 7,
-          "evolution_stage_key": "legendary",
-          "evolution_stage_name": "Legendary",
-          "rarity_family": "Legendary",
-          "plus_rank": 0
-        },
-        {
-          "slug": "frostshock-seal",
-          "category": "Enhancement",
-          "slot_label": null,
+          "slot_label": "Ability 2",
           "evolution_level": 7,
           "evolution_stage_key": "legendary",
           "evolution_stage_name": "Legendary",
@@ -86,7 +78,7 @@
         {
           "slug": "frostshock-touch",
           "category": "Ability",
-          "slot_label": null,
+          "slot_label": "Ability 3",
           "evolution_level": 7,
           "evolution_stage_key": "legendary",
           "evolution_stage_name": "Legendary",
@@ -94,9 +86,9 @@
           "plus_rank": 0
         },
         {
-          "slug": "giant-meteor",
-          "category": "Enhancement",
-          "slot_label": null,
+          "slug": "ring-of-agony",
+          "category": "Ability",
+          "slot_label": "Ability 4",
           "evolution_level": 7,
           "evolution_stage_key": "legendary",
           "evolution_stage_name": "Legendary",
@@ -106,7 +98,7 @@
         {
           "slug": "guardian",
           "category": "Blessing",
-          "slot_label": null,
+          "slot_label": "Blessing 1",
           "evolution_level": 7,
           "evolution_stage_key": "legendary",
           "evolution_stage_name": "Legendary",
@@ -114,19 +106,9 @@
           "plus_rank": 0
         },
         {
-          "slug": "pulsing-orb",
-          "category": "Etched",
-          "slot_label": null,
-          "evolution_level": 6,
-          "evolution_stage_key": "epic-plus-2",
-          "evolution_stage_name": "Epic +2",
-          "rarity_family": "Epic",
-          "plus_rank": 2
-        },
-        {
           "slug": "revive",
           "category": "Blessing",
-          "slot_label": null,
+          "slot_label": "Blessing 2",
           "evolution_level": 6,
           "evolution_stage_key": "epic-plus-2",
           "evolution_stage_name": "Epic +2",
@@ -134,9 +116,9 @@
           "plus_rank": 2
         },
         {
-          "slug": "ring-of-agony",
-          "category": "Ability",
-          "slot_label": null,
+          "slug": "spin-spd-up",
+          "category": "Enhancement",
+          "slot_label": "Enhancement 1",
           "evolution_level": 7,
           "evolution_stage_key": "legendary",
           "evolution_stage_name": "Legendary",
@@ -146,7 +128,7 @@
         {
           "slug": "sharp-arrow",
           "category": "Enhancement",
-          "slot_label": null,
+          "slot_label": "Enhancement 2",
           "evolution_level": 7,
           "evolution_stage_key": "legendary",
           "evolution_stage_name": "Legendary",
@@ -154,9 +136,9 @@
           "plus_rank": 0
         },
         {
-          "slug": "spin-spd-up",
+          "slug": "giant-meteor",
           "category": "Enhancement",
-          "slot_label": null,
+          "slot_label": "Enhancement 3",
           "evolution_level": 7,
           "evolution_stage_key": "legendary",
           "evolution_stage_name": "Legendary",
@@ -164,14 +146,34 @@
           "plus_rank": 0
         },
         {
-          "slug": "star-of-fury",
-          "category": "Ability",
-          "slot_label": null,
+          "slug": "frostshock-seal",
+          "category": "Enhancement",
+          "slot_label": "Enhancement 4",
           "evolution_level": 7,
           "evolution_stage_key": "legendary",
           "evolution_stage_name": "Legendary",
           "rarity_family": "Legendary",
           "plus_rank": 0
+        },
+        {
+          "slug": "arrow-of-echoes",
+          "category": "Etched",
+          "slot_label": "Etched 1",
+          "evolution_level": 7,
+          "evolution_stage_key": "legendary",
+          "evolution_stage_name": "Legendary",
+          "rarity_family": "Legendary",
+          "plus_rank": 0
+        },
+        {
+          "slug": "pulsing-orb",
+          "category": "Etched",
+          "slot_label": "Etched 2",
+          "evolution_level": 6,
+          "evolution_stage_key": "epic-plus-2",
+          "evolution_stage_name": "Epic +2",
+          "rarity_family": "Epic",
+          "plus_rank": 2
         }
       ],
       "unknown_rune_slots": []

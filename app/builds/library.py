@@ -49,6 +49,8 @@ def create_build_library(db: Session) -> dict:
                 "notes": build.notes,
                 "configured_slots": len(build.rune_links),
                 "current_capacity": sum(capacity.values()),
+                "available_slots": sum(capacity.values()),
+                "completeness": f"{len(build.rune_links)}/{sum(capacity.values())}",
                 "runes": [
                     {
                         "slug": link.account_rune.rune_definition.slug,

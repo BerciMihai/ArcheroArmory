@@ -157,6 +157,11 @@ def test_current_33_rune_state_adds_exactly_five_and_preserves_ids_and_build_lin
     assert (build.status, build.confidence, len(build.rune_links), len(build.unknown_rune_slots)) == (
         "validated", "high", 12, 0
     )
+    assert {link.slot_label for link in build.rune_links} == {
+        "Enhancement 1", "Enhancement 2", "Enhancement 3", "Enhancement 4",
+        "Ability 1", "Ability 2", "Ability 3", "Ability 4",
+        "Blessing 1", "Blessing 2", "Etched 1", "Etched 2",
+    }
 
 
 def test_existing_rune_id_build_link_and_unlisted_inventory_are_preserved(db_session):
