@@ -129,7 +129,7 @@ def test_alias_reconciliation_preserves_account_rune_and_build(db_session):
         account_id=account.id,
         rune_definition_id=legacy.id,
         rarity="Epic",
-        enhancement_level=8,
+        enhancement_level=1,
         quantity=2,
         equipped=True,
         equipped_slot="Enhancement 1",
@@ -154,7 +154,7 @@ def test_alias_reconciliation_preserves_account_rune_and_build(db_session):
         original_ids[1],
         original_ids[0],
         "Epic",
-        8,
+        1,
     )
     assert owned.equipped is True and owned.verified is True
     assert owned.notes == "Preserve this"
@@ -188,7 +188,7 @@ def test_required_existing_inventory_names_match(
     definition = RuneDefinition(canonical_name=existing_name, slug=existing_slug, category=category)
     db_session.add(definition)
     db_session.flush()
-    owned = AccountRune(account_id=account.id, rune_definition_id=definition.id, rarity="Rare", enhancement_level=3)
+    owned = AccountRune(account_id=account.id, rune_definition_id=definition.id, rarity="Rare", enhancement_level=0)
     db_session.add(owned)
     db_session.commit()
     original_ids = (definition.id, owned.id)
@@ -207,7 +207,7 @@ def test_unmatched_account_rune_is_reported_and_preserved(db_session):
     unknown = RuneDefinition(canonical_name="Locally Unknown Rune", slug="locally-unknown-rune", category="Etched")
     db_session.add(unknown)
     db_session.flush()
-    owned = AccountRune(account_id=account.id, rune_definition_id=unknown.id, rarity="Unknown", notes="Do not delete")
+    owned = AccountRune(account_id=account.id, rune_definition_id=unknown.id, rarity="Rare", notes="Do not delete")
     db_session.add(owned)
     db_session.commit()
     original_ids = (unknown.id, owned.id)

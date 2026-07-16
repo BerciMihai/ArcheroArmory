@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "source": {
+    "name": "Archero 2 Wiki and Guides — Game Vault community wiki",
+    "page": "Runes",
+    "section": "Rune Workshop",
+    "revision": "1848",
+    "access_mode": "offline_user_supplied_archive",
+    "automated_fetch_performed": false
+  },
+  "verification": {
+    "confirmed_prefix_matches": true,
+    "confirmed_first_seven": ["Normal", "Fine", "Rare", "Epic", "Epic +1", "Epic +2", "Legendary"],
+    "conflicts": []
+  },
+  "stages": [
+    {"evolution_level": 1, "stage_key": "normal", "display_name": "Normal", "rarity_family": "Normal", "plus_rank": 0, "upgrade_requirement": "2x Normal Duplicate Rune", "result_stage_key": "fine"},
+    {"evolution_level": 2, "stage_key": "fine", "display_name": "Fine", "rarity_family": "Fine", "plus_rank": 0, "upgrade_requirement": "2x Fine Duplicate Rune", "result_stage_key": "rare"},
+    {"evolution_level": 3, "stage_key": "rare", "display_name": "Rare", "rarity_family": "Rare", "plus_rank": 0, "upgrade_requirement": "2x Rare Duplicate Rune", "result_stage_key": "epic"},
+    {"evolution_level": 4, "stage_key": "epic", "display_name": "Epic", "rarity_family": "Epic", "plus_rank": 0, "upgrade_requirement": "2x Epic Duplicate Rune", "result_stage_key": "epic-plus-1"},
+    {"evolution_level": 5, "stage_key": "epic-plus-1", "display_name": "Epic +1", "rarity_family": "Epic", "plus_rank": 1, "upgrade_requirement": "2x Epic +1 Duplicate Rune", "result_stage_key": "epic-plus-2"},
+    {"evolution_level": 6, "stage_key": "epic-plus-2", "display_name": "Epic +2", "rarity_family": "Epic", "plus_rank": 2, "upgrade_requirement": "2x Epic +2 Duplicate Rune", "result_stage_key": "legendary"},
+    {"evolution_level": 7, "stage_key": "legendary", "display_name": "Legendary", "rarity_family": "Legendary", "plus_rank": 0, "upgrade_requirement": "2x Legendary Duplicate Rune", "result_stage_key": "legendary-plus-1"},
+    {"evolution_level": 8, "stage_key": "legendary-plus-1", "display_name": "Legendary +1", "rarity_family": "Legendary", "plus_rank": 1, "upgrade_requirement": "2x Legendary +1 Duplicate Rune", "result_stage_key": "legendary-plus-2"},
+    {"evolution_level": 9, "stage_key": "legendary-plus-2", "display_name": "Legendary +2", "rarity_family": "Legendary", "plus_rank": 2, "upgrade_requirement": "2x Legendary +2 Duplicate Rune", "result_stage_key": "legendary-plus-3"},
+    {"evolution_level": 10, "stage_key": "legendary-plus-3", "display_name": "Legendary +3", "rarity_family": "Legendary", "plus_rank": 3, "upgrade_requirement": "2x Legendary +3 Duplicate Rune", "result_stage_key": "mythic"},
+    {"evolution_level": 11, "stage_key": "mythic", "display_name": "Mythic", "rarity_family": "Mythic", "plus_rank": 0, "upgrade_requirement": null, "result_stage_key": null}
+  ],
+  "upgrade_costs_present": false,
+  "slot_unlock_breakpoints_present_in_workshop_table": false
+}

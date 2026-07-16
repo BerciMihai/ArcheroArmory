@@ -106,7 +106,7 @@ def test_account_inventory_and_build_association_are_preserved(db_session):
         account_id=account.id,
         rune_definition_id=legacy.id,
         rarity="Epic",
-        enhancement_level=9,
+        enhancement_level=1,
         quantity=2,
         equipped=True,
         equipped_slot="Enhancement 1",
@@ -126,7 +126,7 @@ def test_account_inventory_and_build_association_are_preserved(db_session):
     assert (owned.rune_definition_id, owned.id, build.id) == original
     assert owned.rune_definition.slug == "spin-spd-up"
     assert (owned.rarity, owned.enhancement_level, owned.quantity, owned.equipped, owned.equipped_slot, owned.verified, owned.notes) == (
-        "Epic", 9, 2, True, "Enhancement 1", True, "Keep all fields"
+        "Epic", 1, 2, True, "Enhancement 1", True, "Keep all fields"
     )
     assert build.rune_links[0].account_rune_id == owned.id
     assert report.matched_account_runes == [f"{owned.id}:spin-spd-up"]
@@ -164,7 +164,7 @@ def test_catalog_detail_separates_tiers_base_stats_and_enchantments(client, db_s
     definition = db_session.scalar(select(RuneDefinition).where(RuneDefinition.slug == "flamenox-seal"))
     response = client.get(f"/rune-catalog/{definition.id}")
     assert response.status_code == 200
-    assert "Normal rarity effects" in response.text
+    assert "Evolution-stage effects" in response.text
     assert "Category base stats" in response.text
     assert "Rune enchantments" in response.text
     assert "Add to My Runes" in response.text

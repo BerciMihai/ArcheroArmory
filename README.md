@@ -47,6 +47,12 @@ Deferred:
 
 ## Architecture
 
+### Canonical rune evolution
+
+Owned rune progression is represented by one ordered `RuneEvolutionStage`, sourced from the offline Game Vault `Rune Workshop` table (revision 1848). The verified sequence is Normal, Fine, Rare, Epic, Epic +1, Epic +2, Legendary, Legendary +1, Legendary +2, Legendary +3, and Mythic. `AccountRune.evolution_stage_id` is the source of truth; the legacy `rarity` and `enhancement_level` columns are retained temporarily only as derived compatibility fields. Catalog `RuneTier` rows reference the same global stage, so inventory, effects, builds, comparison, and exports use the same ordinal progression.
+
+The Boszmeg account manifest stores Etched unlock observations separately from global rules: the first two Etched slots use minimum non-Etched evolution levels 6 and 7 respectively; the third condition remains unknown. `Current Equipped — 2026-07-14` is validated with high confidence at 12/12 identified slots.
+
 ```text
 Browser / iPhone
        |
@@ -270,7 +276,7 @@ The importer requires every stable slug to exist in the global catalog, preserve
 
 The manifest also records account-specific rune slot capacity. Boszmeg currently has 4 Enhancement, 4 Ability, 2 Blessing, and 2 Etched slots unlocked. The game maximum recorded for Etched is 3, but the third slot is still locked for this account. Etched unlock conditions are retained as account observation notes rather than global rules.
 
-The observed `Current Equipped` build is intentionally a **draft** with **medium** confidence. The capture shows all 12 unlocked slots occupied, while only nine rune identities are currently confirmed. Enhancement slot 4, Ability slot 4, and Blessing slot 2 therefore remain explicit unidentified slots; no fictitious `AccountRune` records are created. The UI reports `9 / 12 slots configured` and keeps the consistency warning until those icons are matched exactly.
+The observed `Current Equipped — 2026-07-14` build is **validated** with **high** confidence. All 12 unlocked slots are identified: Enhancement 4/4, Ability 4/4, Blessing 2/2, and Etched 2/2. The authoritative manifest contains 38 owned runes and preserves stable catalog slugs and canonical evolution stages.
 
 Build validation uses the current account configuration: at most 4 Enhancement, 4 Ability, 2 Blessing, and 2 Etched runes. Drafts may leave slots empty. A build cannot be marked validated until every currently unlocked rune slot has an identified inventory rune.
 

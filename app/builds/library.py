@@ -1,0 +1,85 @@
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session, joinedload
+
+from app.models import AccountRune, AccountRuneSlotConfig, Build, BuildRune
+
+
+SCHEMA_VERSION = 2
+DEFAULT_BUILD_LIBRARY_PATH = Path("shared/build_library.json")
+
+
+def create_build_library(db: Session) -> dict:
+    configurations = db.scalars(
+        select(AccountRuneSlotConfig).order_by(AccountRuneSlotConfig.category)
+    ).all()
+    builds = db.scalars(
+        select(Build)
+        .options(
+            joinedload(Build.hero),
+            joinedload(Build.rune_links).joinedload(BuildRune.account_rune).joinedload(AccountRune.rune_definition),
+            joinedload(Build.rune_links).joinedload(BuildRune.account_rune).joinedload(AccountRune.evolution_stage),
+            joinedload(Build.unknown_rune_slots),
+        )
+        .order_by(Build.name)
+    ).unique().all()
+    capacity = {item.category: item.unlocked_slots for item in configurations}
+    return {
+        "schema_version": SCHEMA_VERSION,
+        "slot_configuration": [
+            {
+                "category": item.category,
+                "unlocked_slots": item.unlocked_slots,
+                "game_max_slots": item.game_max_slots,
+                "unlock_requirements": json.loads(item.unlock_requirements_json) if item.unlock_requirements_json else None,
+            }
+            for item in configurations
+        ],
+        "builds": [
+            {
+                "name": build.name,
+                "purpose": build.purpose,
+                "hero": build.hero.name,
+                "status": build.status,
+                "confidence": build.confidence,
+                "notes": build.notes,
+                "configured_slots": len(build.rune_links),
+                "current_capacity": sum(capacity.values()),
+                "runes": [
+                    {
+                        "slug": link.account_rune.rune_definition.slug,
+                        "category": link.account_rune.rune_definition.category,
+                        "slot_label": link.slot_label,
+                        "evolution_level": link.account_rune.evolution_stage.evolution_level,
+                        "evolution_stage_key": link.account_rune.evolution_stage.stage_key,
+                        "evolution_stage_name": link.account_rune.evolution_stage.display_name,
+                        "rarity_family": link.account_rune.evolution_stage.rarity_family,
+                        "plus_rank": link.account_rune.evolution_stage.plus_rank or 0,
+                    }
+                    for link in sorted(build.rune_links, key=lambda value: (value.slot_label or "", value.account_rune.rune_definition.slug))
+                ],
+                "unknown_rune_slots": [
+                    {"category": item.category, "slot_index": item.slot_index, "label": item.label}
+                    for item in sorted(build.unknown_rune_slots, key=lambda value: (value.category, value.slot_index))
+                ],
+            }
+            for build in builds
+        ],
+    }
+
+
+def write_build_library(db: Session, path: Path = DEFAULT_BUILD_LIBRARY_PATH) -> bool:
+    payload = create_build_library(db)
+    if path.exists():
+        try:
+            if json.loads(path.read_text(encoding="utf-8")) == payload:
+                return False
+        except (OSError, json.JSONDecodeError):
+            pass
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    return True

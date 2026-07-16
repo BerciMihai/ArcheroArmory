@@ -2,7 +2,7 @@ from sqlalchemy import select
 
 import pytest
 
-from app.models import AccountProfile, AccountRune, AccountRuneSlotConfig, Build, Hero, RuneDefinition
+from app.models import AccountProfile, AccountRune, AccountRuneSlotConfig, Build, BuildRune, Hero, RuneDefinition
 
 
 def test_build_creation_with_rune_association(client, db_session):
@@ -11,7 +11,7 @@ def test_build_creation_with_rune_association(client, db_session):
     definition = RuneDefinition(canonical_name="Mjolnir Echo", slug="mjolnir-echo", category="Ability")
     db_session.add(definition)
     db_session.flush()
-    rune = AccountRune(account_id=account.id, rune_definition_id=definition.id, rarity="Legendary", enhancement_level=4)
+    rune = AccountRune(account_id=account.id, rune_definition_id=definition.id, rarity="Legendary", enhancement_level=0)
     db_session.add(rune)
     db_session.commit()
     response = client.post(
@@ -122,3 +122,25 @@ def test_current_account_capacity_is_twelve(db_session):
     db_session.commit()
     assert sum(item.unlocked_slots for item in account.rune_slot_configurations) == 12
     assert next(item for item in account.rune_slot_configurations if item.category == "Etched").game_max_slots == 3
+
+
+def test_build_compare_uses_ordinal_evolution_difference(client, db_session):
+    hero = db_session.scalar(select(Hero).where(Hero.name == "Thor"))
+    account = db_session.scalar(select(AccountProfile))
+    definition = RuneDefinition(canonical_name="Ordinal Rune", slug="ordinal-rune", category="Ability")
+    db_session.add(definition)
+    db_session.flush()
+    epic = AccountRune(account_id=account.id, rune_definition_id=definition.id, rarity="Epic")
+    legendary = AccountRune(account_id=account.id, rune_definition_id=definition.id, rarity="Legendary")
+    db_session.add_all([epic, legendary])
+    db_session.flush()
+    left = Build(name="Epic build", purpose="Compare", hero_id=hero.id, rune_links=[BuildRune(account_rune_id=epic.id)])
+    right = Build(name="Legendary build", purpose="Compare", hero_id=hero.id, rune_links=[BuildRune(account_rune_id=legendary.id)])
+    db_session.add_all([left, right])
+    db_session.commit()
+    response = client.get(f"/builds/compare?left={left.id}&right={right.id}")
+    assert response.status_code == 200
+    assert "Lv. 4 — Epic" in response.text
+    assert "Lv. 7 — Legendary" in response.text
+    assert "+3 evolution level(s)" in response.text
+    assert "no DPS percentage" in response.text

@@ -12,6 +12,8 @@ from sqlalchemy import (
     String,
     Text,
     UniqueConstraint,
+    event,
+    select,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -77,6 +79,7 @@ class AccountRuneSlotConfig(TimestampMixin, Base):
     unlocked_slots: Mapped[int] = mapped_column(Integer, nullable=False)
     game_max_slots: Mapped[int] = mapped_column(Integer, nullable=False)
     unlock_notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    unlock_requirements_json: Mapped[str | None] = mapped_column(Text, nullable=True)
 
     account: Mapped[AccountProfile] = relationship(back_populates="rune_slot_configurations")
 
@@ -136,17 +139,50 @@ class RuneDefinition(TimestampMixin, Base):
     import_candidates: Mapped[list[ImportCandidate]] = relationship(back_populates="rune_definition")
 
 
+class RuneEvolutionStage(TimestampMixin, Base):
+    __tablename__ = "rune_evolution_stages"
+    __table_args__ = (
+        CheckConstraint("evolution_level > 0", name="ck_rune_evolution_stages_level_positive"),
+        CheckConstraint("plus_rank IS NULL OR plus_rank >= 0", name="ck_rune_evolution_stages_plus_rank_nonnegative"),
+        UniqueConstraint("evolution_level", name="uq_rune_evolution_stages_level"),
+        UniqueConstraint("stage_key", name="uq_rune_evolution_stages_key"),
+        UniqueConstraint("sort_order", name="uq_rune_evolution_stages_sort_order"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    evolution_level: Mapped[int] = mapped_column(Integer, index=True)
+    stage_key: Mapped[str] = mapped_column(String(80), index=True)
+    display_name: Mapped[str] = mapped_column(String(80))
+    rarity_family: Mapped[str] = mapped_column(String(50), index=True)
+    plus_rank: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    sort_order: Mapped[int] = mapped_column(Integer, index=True)
+    upgrade_cost_json: Mapped[str | None] = mapped_column(Text, nullable=True)
+    upgrade_requirements_json: Mapped[str | None] = mapped_column(Text, nullable=True)
+    source_revision: Mapped[str] = mapped_column(String(100))
+    verification_status: Mapped[str] = mapped_column(String(30), default="single_source", nullable=False)
+
+    rune_tiers: Mapped[list[RuneTier]] = relationship(back_populates="evolution_stage")
+    account_runes: Mapped[list[AccountRune]] = relationship(back_populates="evolution_stage")
+
+
 class RuneTier(TimestampMixin, Base):
     __tablename__ = "rune_tiers"
-    __table_args__ = (UniqueConstraint("rune_definition_id", "rarity", name="uq_rune_tiers_definition_rarity"),)
+    __table_args__ = (
+        UniqueConstraint("rune_definition_id", "evolution_stage_id", name="uq_rune_tiers_definition_evolution_stage"),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     rune_definition_id: Mapped[int] = mapped_column(ForeignKey("rune_definitions.id", ondelete="CASCADE"), index=True)
+    evolution_stage_id: Mapped[int] = mapped_column(
+        ForeignKey("rune_evolution_stages.id", ondelete="RESTRICT"), index=True
+    )
+    # Deprecated compatibility label; derived from evolution_stage.
     rarity: Mapped[str] = mapped_column(String(50))
     effect_text: Mapped[str | None] = mapped_column(Text, nullable=True)
     structured_effect_json: Mapped[str | None] = mapped_column(Text, nullable=True)
 
     rune_definition: Mapped[RuneDefinition] = relationship(back_populates="tiers")
+    evolution_stage: Mapped[RuneEvolutionStage] = relationship(back_populates="rune_tiers")
     source_records: Mapped[list[CatalogSourceRecord]] = relationship(back_populates="rune_tier")
     conflicts: Mapped[list[CatalogConflict]] = relationship(back_populates="rune_tier")
 
@@ -340,15 +376,18 @@ class AccountRune(TimestampMixin, Base):
         UniqueConstraint(
             "account_id",
             "rune_definition_id",
-            "rarity",
-            "enhancement_level",
-            name="uq_account_runes_identity",
+            "evolution_stage_id",
+            name="uq_account_runes_evolution_identity",
         ),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     account_id: Mapped[int] = mapped_column(ForeignKey("account_profiles.id", ondelete="CASCADE"), index=True)
     rune_definition_id: Mapped[int] = mapped_column(ForeignKey("rune_definitions.id", ondelete="RESTRICT"), index=True)
+    evolution_stage_id: Mapped[int] = mapped_column(
+        ForeignKey("rune_evolution_stages.id", ondelete="RESTRICT"), index=True
+    )
+    # Deprecated compatibility columns; always derived from evolution_stage.
     rarity: Mapped[str] = mapped_column(String(50), index=True)
     enhancement_level: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     quantity: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
@@ -360,7 +399,41 @@ class AccountRune(TimestampMixin, Base):
 
     account: Mapped[AccountProfile] = relationship(back_populates="account_runes")
     rune_definition: Mapped[RuneDefinition] = relationship(back_populates="account_runes")
+    evolution_stage: Mapped[RuneEvolutionStage] = relationship(back_populates="account_runes")
     build_links: Mapped[list[BuildRune]] = relationship(back_populates="account_rune", cascade="all, delete-orphan")
+
+
+def _legacy_display(rarity: str, enhancement_level: int) -> str:
+    return f"{rarity.strip()} +{enhancement_level}" if enhancement_level else rarity.strip()
+
+
+@event.listens_for(AccountRune, "before_insert")
+def _derive_account_rune_stage(_mapper, connection, target: AccountRune) -> None:
+    """Temporary write compatibility for callers that still submit legacy fields."""
+    if target.evolution_stage_id is not None:
+        return
+    stage_id = connection.scalar(
+        select(RuneEvolutionStage.id).where(
+            RuneEvolutionStage.display_name == _legacy_display(target.rarity, target.enhancement_level or 0)
+        )
+    )
+    if stage_id is None:
+        raise ValueError(
+            f"Invalid legacy rune progression: {target.rarity} +{target.enhancement_level or 0}"
+        )
+    target.evolution_stage_id = stage_id
+
+
+@event.listens_for(RuneTier, "before_insert")
+def _derive_rune_tier_stage(_mapper, connection, target: RuneTier) -> None:
+    if target.evolution_stage_id is not None:
+        return
+    stage_id = connection.scalar(
+        select(RuneEvolutionStage.id).where(RuneEvolutionStage.display_name == target.rarity.strip())
+    )
+    if stage_id is None:
+        raise ValueError(f"Invalid RuneTier evolution stage: {target.rarity}")
+    target.evolution_stage_id = stage_id
 
 
 class Equipment(TimestampMixin, Base):

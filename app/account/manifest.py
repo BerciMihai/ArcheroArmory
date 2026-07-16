@@ -9,6 +9,7 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.evolution import STAGE_BY_KEY, ensure_evolution_stages, legacy_stage_key
 from app.models import (
     AccountProfile,
     AccountRune,
@@ -18,11 +19,12 @@ from app.models import (
     BuildUnknownRuneSlot,
     Hero,
     RuneDefinition,
+    RuneEvolutionStage,
     RUNE_CATEGORIES,
 )
 
 
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 MANIFEST_KEYS = {
     "schema_version",
     "account_display_name",
@@ -37,15 +39,17 @@ MANIFEST_KEYS = {
 }
 RUNE_KEYS = {
     "slug",
-    "rarity",
-    "enhancement_level",
+    "evolution_stage_key",
+    "evolution_level",
     "quantity",
     "equipped",
     "equipped_slot",
     "verified",
     "notes",
 }
-SLOT_CONFIG_KEYS = {"category", "unlocked_slots", "game_max_slots", "unlock_notes"}
+SLOT_CONFIG_KEYS = {
+    "category", "unlocked_slots", "game_max_slots", "unlock_notes", "unlock_requirements"
+}
 OBSERVED_KEYS = {
     "name",
     "status",
@@ -71,7 +75,25 @@ def load_manifest(path: Path) -> dict[str, Any]:
     return validate_manifest(payload)
 
 
+def _upgrade_legacy_manifest(payload: dict[str, Any]) -> dict[str, Any]:
+    """Convert schema 2's two-axis progression into the canonical stage."""
+    if payload.get("schema_version") != 2:
+        return payload
+    upgraded = json.loads(json.dumps(payload))
+    upgraded["schema_version"] = SCHEMA_VERSION
+    for item in upgraded.get("runes", []):
+        key = legacy_stage_key(item.pop("rarity"), item.pop("enhancement_level", 0))
+        stage = STAGE_BY_KEY[key]
+        item["evolution_stage_key"] = key
+        item["evolution_level"] = stage["evolution_level"]
+    for config in upgraded.get("slot_configuration", []):
+        config["unlock_requirements"] = None
+    return upgraded
+
+
 def validate_manifest(payload: Any) -> dict[str, Any]:
+    if isinstance(payload, dict):
+        payload = _upgrade_legacy_manifest(payload)
     if not isinstance(payload, dict) or set(payload) != MANIFEST_KEYS:
         raise ManifestValidationError(f"Manifest keys must be exactly: {sorted(MANIFEST_KEYS)}")
     if payload["schema_version"] != SCHEMA_VERSION:
@@ -102,10 +124,9 @@ def validate_manifest(payload: Any) -> dict[str, Any]:
         if slug in seen:
             raise ManifestValidationError(f"Duplicate rune slug in manifest: {slug}")
         seen.add(slug)
-        if not isinstance(item["rarity"], str) or not item["rarity"].strip():
-            raise ManifestValidationError(f"Rune {slug} requires a rarity.")
-        if not isinstance(item["enhancement_level"], int) or item["enhancement_level"] < 0:
-            raise ManifestValidationError(f"Rune {slug} has an invalid enhancement_level.")
+        stage = STAGE_BY_KEY.get(item["evolution_stage_key"])
+        if stage is None or item["evolution_level"] != stage["evolution_level"]:
+            raise ManifestValidationError(f"Rune {slug} has an invalid or inconsistent evolution stage.")
         if not isinstance(item["quantity"], int) or item["quantity"] < 1:
             raise ManifestValidationError(f"Rune {slug} has an invalid quantity.")
         if not isinstance(item["equipped"], bool) or not isinstance(item["verified"], bool):
@@ -134,6 +155,8 @@ def validate_manifest(payload: Any) -> dict[str, Any]:
             raise ManifestValidationError(f"Invalid slot capacity for {category}.")
         if item["unlock_notes"] is not None and not isinstance(item["unlock_notes"], str):
             raise ManifestValidationError(f"Invalid slot notes for {category}.")
+        if item["unlock_requirements"] is not None and not isinstance(item["unlock_requirements"], list):
+            raise ManifestValidationError(f"Invalid slot unlock requirements for {category}.")
         config_by_category[category] = item
     if set(config_by_category) != set(RUNE_CATEGORIES):
         raise ManifestValidationError("slot_configuration categories are incomplete.")
@@ -184,15 +207,17 @@ def validate_manifest(payload: Any) -> dict[str, Any]:
 
 def _report(payload: dict[str, Any], definitions: dict[str, RuneDefinition], dry_run: bool) -> dict[str, Any]:
     category_counts = Counter(definitions[item["slug"]].category for item in payload["runes"])
-    rarity_counts = Counter(item["rarity"] for item in payload["runes"])
+    stage_counts = Counter(STAGE_BY_KEY[item["evolution_stage_key"]]["display_name"] for item in payload["runes"])
     return {
         "dry_run": dry_run,
         "manifest_runes": len(payload["runes"]),
         "matched_catalog_definitions": len(definitions),
         "category_counts": dict(sorted(category_counts.items())),
-        "rarity_counts": dict(sorted(rarity_counts.items())),
+        "evolution_stage_counts": dict(sorted(stage_counts.items())),
+        "highest_evolution_level": max(item["evolution_level"] for item in payload["runes"]),
+        "runes_above_epic": sum(item["evolution_level"] > 4 for item in payload["runes"]),
+        "runes_legendary_or_higher": sum(item["evolution_level"] >= 7 for item in payload["runes"]),
         "equipped_count": sum(bool(item["equipped"]) for item in payload["runes"]),
-        "enhanced_count": sum(item["enhancement_level"] > 0 for item in payload["runes"]),
         "unknown_slugs": [],
         "conflicts": [],
         "runes_added": 0,
@@ -219,6 +244,7 @@ def _report(payload: dict[str, Any], definitions: dict[str, RuneDefinition], dry
 
 def import_manifest(db: Session, payload: dict[str, Any], *, dry_run: bool = True) -> dict[str, Any]:
     payload = validate_manifest(payload)
+    stages = ensure_evolution_stages(db)
     slugs = [item["slug"] for item in payload["runes"]]
     definitions = {
         item.slug: item for item in db.scalars(select(RuneDefinition).where(RuneDefinition.slug.in_(slugs))).all()
@@ -283,32 +309,34 @@ def import_manifest(db: Session, payload: dict[str, Any], *, dry_run: bool = Tru
         elif any(
             getattr(existing, key) != item[key]
             for key in ("unlocked_slots", "game_max_slots", "unlock_notes")
+        ) or existing.unlock_requirements_json != (
+            json.dumps(item["unlock_requirements"], sort_keys=True) if item["unlock_requirements"] is not None else None
         ):
             report["slot_configurations_updated"] += 1
         else:
             report["slot_configurations_unchanged"] += 1
 
-    desired_fields = (
-        "rarity",
-        "enhancement_level",
-        "quantity",
-        "equipped",
-        "equipped_slot",
-        "verified",
-        "notes",
-    )
+    desired_fields = ("equipped", "equipped_slot")
     for item in payload["runes"]:
         definition = definitions[item["slug"]]
+        stage = stages[item["evolution_stage_key"]]
         existing = existing_by_definition.get(definition.id, [])
         if not existing:
             report["runes_added"] += 1
-        elif any(getattr(existing[0], key) != item[key] for key in desired_fields):
+        elif existing[0].evolution_stage_id != stage.id or any(
+            getattr(existing[0], key) != item[key] for key in desired_fields
+        ) or (item["notes"] is not None and existing[0].notes != item["notes"]):
             report["runes_updated"] += 1
         else:
             report["runes_unchanged"] += 1
 
     observed = payload["observed_equipped_snapshot"]
-    current_build = db.scalar(select(Build).where(Build.name == observed["name"]))
+    current_builds = db.scalars(
+        select(Build).where(Build.name.in_((observed["name"], "Current Equipped")))
+    ).all()
+    if len(current_builds) > 1:
+        raise ManifestValidationError("Multiple Current Equipped builds exist; rename must be resolved manually.")
+    current_build = current_builds[0] if current_builds else None
     desired_slugs = set(observed["identified_rune_slugs"])
     desired_unknown = {
         (item["category"], item["slot_index"], item["label"])
@@ -325,6 +353,7 @@ def import_manifest(db: Session, payload: dict[str, Any], *, dry_run: bool = Tru
         else set()
     )
     desired_build_values = {
+        "name": observed["name"],
         "purpose": "Observed account state",
         "status": observed["status"],
         "confidence": observed["confidence"],
@@ -370,10 +399,15 @@ def import_manifest(db: Session, payload: dict[str, Any], *, dry_run: bool = Tru
                 db.add(config)
             for key in ("unlocked_slots", "game_max_slots", "unlock_notes"):
                 setattr(config, key, item[key])
+            config.unlock_requirements_json = (
+                json.dumps(item["unlock_requirements"], sort_keys=True)
+                if item["unlock_requirements"] is not None else None
+            )
 
         account_runes_by_slug: dict[str, AccountRune] = {}
         for item in payload["runes"]:
             definition = definitions[item["slug"]]
+            stage: RuneEvolutionStage = stages[item["evolution_stage_key"]]
             existing = existing_by_definition.get(definition.id, [])
             if existing:
                 account_rune = existing[0]
@@ -381,10 +415,18 @@ def import_manifest(db: Session, payload: dict[str, Any], *, dry_run: bool = Tru
                 account_rune = AccountRune(
                     account_id=profile.id,
                     rune_definition_id=definition.id,
+                    quantity=item["quantity"],
+                    verified=item["verified"],
+                    notes=item["notes"],
                 )
                 db.add(account_rune)
             for key in desired_fields:
                 setattr(account_rune, key, item[key])
+            if item["notes"] is not None:
+                account_rune.notes = item["notes"]
+            account_rune.evolution_stage_id = stage.id
+            account_rune.rarity = stage.rarity_family
+            account_rune.enhancement_level = stage.plus_rank or 0
             account_runes_by_slug[item["slug"]] = account_rune
         db.flush()
 

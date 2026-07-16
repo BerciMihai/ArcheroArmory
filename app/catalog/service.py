@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session, joinedload
 from app.catalog.normalization import normalize_name
 from app.catalog_sources import CatalogPayload, NormalizedRune, SourceMetadata
 from app.catalog_sources.base import CATALOG_SCHEMA_VERSION
+from app.evolution import ensure_evolution_stages, legacy_stage_key
 from app.models import (
     CatalogConflict,
     CatalogSource,
@@ -325,6 +326,7 @@ def synchronize_catalog(db: Session, payload: CatalogPayload, dry_run: bool = Tr
     if dry_run:
         _report_account_matches(db, payload, report)
         return report
+    evolution_stages = ensure_evolution_stages(db)
 
     source = ensure_source(db, payload.source)
     if not source.enabled:
@@ -412,9 +414,10 @@ def synchronize_catalog(db: Session, payload: CatalogPayload, dry_run: bool = Tr
                 db.add(alias)
                 existing_aliases[normalized] = alias
 
-        tiers = {tier.rarity.casefold(): tier for tier in definition.tiers}
+        tiers = {tier.evolution_stage.stage_key: tier for tier in definition.tiers}
         for incoming_tier in record.tiers:
-            tier = tiers.get(incoming_tier.rarity.casefold())
+            stage = evolution_stages[legacy_stage_key(incoming_tier.rarity)]
+            tier = tiers.get(stage.stage_key)
             tier_is_new = tier is None
             rarity_changed_from: str | None = None
             if tier is None and incoming_tier.external_id:
@@ -436,13 +439,14 @@ def synchronize_catalog(db: Session, payload: CatalogPayload, dry_run: bool = Tr
             if tier is None:
                 tier = RuneTier(
                     rune_definition=definition,
+                    evolution_stage_id=stage.id,
                     rarity=incoming_tier.rarity,
                     effect_text=incoming_tier.effect_text,
                     structured_effect_json=incoming_tier.structured_effect_json,
                 )
                 db.add(tier)
                 db.flush()
-                tiers[incoming_tier.rarity.casefold()] = tier
+                tiers[stage.stage_key] = tier
             raw_tier = tier_payload(record, incoming_tier)
             tier_record = _record_source(
                 db,
@@ -555,10 +559,12 @@ def resolve_conflict(db: Session, conflict: CatalogConflict, resolution: str) ->
 
 
 def catalog_dict(db: Session, source: SourceMetadata | None = None) -> dict:
+    evolution_stages = ensure_evolution_stages(db)
     definitions = db.scalars(
         select(RuneDefinition)
         .options(
             joinedload(RuneDefinition.tiers),
+            joinedload(RuneDefinition.tiers).joinedload(RuneTier.evolution_stage),
             joinedload(RuneDefinition.tiers).joinedload(RuneTier.source_records),
             joinedload(RuneDefinition.aliases),
             joinedload(RuneDefinition.enchantments),
@@ -628,6 +634,20 @@ def catalog_dict(db: Session, source: SourceMetadata | None = None) -> dict:
         "schema_version": CATALOG_SCHEMA_VERSION,
         "catalog_content_version": "game-vault-offline-1",
         "source": source_metadata,
+        "evolution_stages": [
+            {
+                "evolution_level": stage.evolution_level,
+                "stage_key": stage.stage_key,
+                "display_name": stage.display_name,
+                "rarity_family": stage.rarity_family,
+                "plus_rank": stage.plus_rank or 0,
+                "upgrade_cost": json.loads(stage.upgrade_cost_json) if stage.upgrade_cost_json else None,
+                "upgrade_requirements": json.loads(stage.upgrade_requirements_json) if stage.upgrade_requirements_json else None,
+                "source_revision": stage.source_revision,
+                "verification_status": stage.verification_status,
+            }
+            for stage in sorted(evolution_stages.values(), key=lambda value: value.evolution_level)
+        ],
         "runes": [
             {
                 "canonical_name": item.canonical_name,
@@ -646,11 +666,14 @@ def catalog_dict(db: Session, source: SourceMetadata | None = None) -> dict:
                 "tiers": [
                     {
                         "rarity": tier.rarity,
+                        "evolution_level": tier.evolution_stage.evolution_level,
+                        "evolution_stage_key": tier.evolution_stage.stage_key,
+                        "evolution_stage_name": tier.evolution_stage.display_name,
                         "effect_text": tier.effect_text,
                         "structured_effect_json": json.loads(tier.structured_effect_json) if tier.structured_effect_json else None,
                         **source_payload_for_tier(tier),
                     }
-                    for tier in sorted(item.tiers, key=lambda value: value.rarity.casefold())
+                    for tier in sorted(item.tiers, key=lambda value: value.evolution_stage.evolution_level)
                 ],
                 "attribution": sorted(
                     {

@@ -18,6 +18,7 @@ from sqlalchemy.orm import Session, joinedload
 
 from app.catalog.normalization import normalize_display_name, normalize_name
 from app.catalog.service import content_hash, stable_json
+from app.evolution import ensure_evolution_stages, legacy_stage_key
 from app.models import (
     AccountRune,
     CatalogConflict,
@@ -509,6 +510,7 @@ def apply_offline_import(db: Session, normalized: dict) -> OfflineImportReport:
     if report.invalid_records or report.conflicts:
         raise OfflineCatalogValidationError(report.invalid_records + report.conflicts)
     try:
+        evolution_stages = ensure_evolution_stages(db)
         source = _source(db)
         if source is None:
             source = CatalogSource(
@@ -584,14 +586,19 @@ def apply_offline_import(db: Session, normalized: dict) -> OfflineImportReport:
 
         for incoming in normalized["tiers"]:
             definition = definitions[incoming["rune_slug"]]
+            stage = evolution_stages[legacy_stage_key(incoming["rarity"])]
             tier = db.scalar(
                 select(RuneTier).where(
                     RuneTier.rune_definition_id == definition.id,
-                    func.lower(RuneTier.rarity) == incoming["rarity"].casefold(),
+                    RuneTier.evolution_stage_id == stage.id,
                 )
             )
             if tier is None:
-                tier = RuneTier(rune_definition_id=definition.id, rarity=incoming["rarity"])
+                tier = RuneTier(
+                    rune_definition_id=definition.id,
+                    evolution_stage_id=stage.id,
+                    rarity=stage.display_name,
+                )
                 db.add(tier)
                 db.flush()
             tier.effect_text = incoming["effect_text"]

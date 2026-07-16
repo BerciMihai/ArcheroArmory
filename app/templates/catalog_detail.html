@@ -13,7 +13,7 @@
 {% if not definition.icon_metadata or definition.icon_metadata.status != 'available' %}<div class="alert alert-secondary"><i class="bi bi-image-alt" aria-hidden="true"></i> Icon unavailable in the offline source archive{% if definition.slug == 'echo-scythe' %}: Echo Scythe was saved without a recoverable image reference{% endif %}.</div>{% endif %}
 <div class="row g-4">
   <div class="col-xl-8">
-    <section class="panel mb-4"><h3 class="h5">Normal rarity effects</h3><div class="tier-list mt-3">{% for tier in definition.tiers|sort(attribute='rarity') %}<div><strong>{{ tier.rarity }}</strong><span class="preserve-lines">{{ tier.effect_text }}</span></div>{% else %}<p class="text-secondary mb-0">No tier effects recorded.</p>{% endfor %}</div></section>
+    <section class="panel mb-4"><h3 class="h5">Evolution-stage effects</h3><div class="tier-list mt-3">{% for tier in definition.tiers|sort(attribute='evolution_stage.evolution_level') %}<div><strong>Lv. {{ tier.evolution_stage.evolution_level }} — {{ tier.evolution_stage.display_name }}</strong><span class="preserve-lines">{{ tier.effect_text }}</span></div>{% else %}<p class="text-secondary mb-0">No stage effects recorded.</p>{% endfor %}</div></section>
     <section class="panel"><h3 class="h5">Rune enchantments</h3><div class="tier-list mt-3">{% for item in definition.enchantments|sort(attribute='tier_label') %}<div><strong>{{ item.tier_label }}</strong><span class="preserve-lines">{{ item.effect_text }}</span></div>{% else %}<p class="text-secondary mb-0">No rune-specific enchantments recorded.</p>{% endfor %}</div></section>
   </div>
   <div class="col-xl-4">

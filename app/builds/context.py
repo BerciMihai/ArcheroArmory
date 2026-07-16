@@ -20,12 +20,13 @@ from app.models import (
     RuneBaseStat,
     RuneDefinition,
     RuneEnchantment,
+    RuneEvolutionStage,
     RuneTier,
     RUNE_CATEGORIES,
 )
 
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 DEFAULT_BUILD_CONTEXT_PATH = Path("shared/build_context.json")
 FORBIDDEN_PATTERNS = (
     re.compile(r"[A-Za-z]:\\"),
@@ -71,6 +72,7 @@ def _effect_entries(tier: RuneTier | None) -> list[dict[str, Any]]:
 
 def _enchantment_payload(item: RuneEnchantment) -> dict[str, Any]:
     return {
+        "availability": "available",
         "scope": "rune" if item.rune_definition_id is not None else "category",
         "tier_label": item.tier_label,
         "effect_text": item.effect_text,
@@ -103,15 +105,18 @@ def create_build_context(db: Session) -> dict[str, Any]:
         select(Build)
         .options(
             joinedload(Build.rune_links).joinedload(BuildRune.account_rune).joinedload(AccountRune.rune_definition),
+            joinedload(Build.rune_links).joinedload(BuildRune.account_rune).joinedload(AccountRune.evolution_stage),
             joinedload(Build.unknown_rune_slots),
         )
-        .where(Build.name == "Current Equipped")
+        .where(Build.name.like("Current Equipped%"))
+        .order_by(Build.name.desc())
     ).unique().first()
     definitions = db.scalars(
         select(RuneDefinition)
         .options(
             joinedload(RuneDefinition.aliases),
             joinedload(RuneDefinition.tiers),
+            joinedload(RuneDefinition.tiers).joinedload(RuneTier.evolution_stage),
             joinedload(RuneDefinition.source_records).joinedload(CatalogSourceRecord.catalog_source),
         )
         .order_by(RuneDefinition.category, RuneDefinition.slug)
@@ -119,8 +124,9 @@ def create_build_context(db: Session) -> dict[str, Any]:
     definition_by_id = {item.id: item for item in definitions}
     owned = db.scalars(
         select(AccountRune)
-        .options(joinedload(AccountRune.rune_definition))
-        .order_by(AccountRune.rune_definition_id, AccountRune.rarity, AccountRune.enhancement_level)
+        .options(joinedload(AccountRune.rune_definition), joinedload(AccountRune.evolution_stage))
+        .join(AccountRune.evolution_stage)
+        .order_by(AccountRune.rune_definition_id, RuneEvolutionStage.evolution_level)
     ).all()
     base_stats: dict[tuple[str, str], list[RuneBaseStat]] = defaultdict(list)
     for item in db.scalars(
@@ -143,14 +149,13 @@ def create_build_context(db: Session) -> dict[str, Any]:
         key=lambda item: (
             category_rank.get(definition_by_id[item.rune_definition_id].category, 99),
             definition_by_id[item.rune_definition_id].slug,
-            item.rarity,
-            item.enhancement_level,
+            item.evolution_stage.evolution_level,
         )
     )
     owned_payload = []
     for item in owned:
         definition = definition_by_id[item.rune_definition_id]
-        tier = next((tier for tier in definition.tiers if tier.rarity == item.rarity), None)
+        tier = next((tier for tier in definition.tiers if tier.evolution_stage_id == item.evolution_stage_id), None)
         available_enchantments = enchantments[(definition.category, None)] + enchantments[
             (definition.category, definition.id)
         ]
@@ -166,8 +171,11 @@ def create_build_context(db: Session) -> dict[str, Any]:
                 "slug": definition.slug,
                 "canonical_name": definition.canonical_name,
                 "category": definition.category,
-                "rarity": item.rarity,
-                "enhancement_level": item.enhancement_level,
+                "evolution_level": item.evolution_stage.evolution_level,
+                "evolution_stage_key": item.evolution_stage.stage_key,
+                "evolution_stage_name": item.evolution_stage.display_name,
+                "rarity_family": item.evolution_stage.rarity_family,
+                "plus_rank": item.evolution_stage.plus_rank or 0,
                 "quantity": item.quantity,
                 "equipped": item.equipped,
                 "verified": item.verified,
@@ -178,12 +186,14 @@ def create_build_context(db: Session) -> dict[str, Any]:
                         "value": stat.value,
                         "unit": stat.unit,
                     }
-                    for stat in base_stats[(definition.category, item.rarity)]
+                    for stat in base_stats[(definition.category, item.evolution_stage.display_name)]
                 ],
                 "rune_tier": None
                 if tier is None
                 else {
-                    "rarity": tier.rarity,
+                    "evolution_level": tier.evolution_stage.evolution_level,
+                    "evolution_stage_key": tier.evolution_stage.stage_key,
+                    "evolution_stage_name": tier.evolution_stage.display_name,
                     "effect_text": tier.effect_text,
                     "structured_effect": _json_value(tier.structured_effect_json),
                 },
@@ -256,6 +266,7 @@ def create_build_context(db: Session) -> dict[str, Any]:
                 "unlocked_slots": item.unlocked_slots,
                 "game_max_slots": item.game_max_slots,
                 "unlock_notes": item.unlock_notes,
+                "unlock_requirements": _json_value(item.unlock_requirements_json),
             }
             for item in slot_configurations
         ],
