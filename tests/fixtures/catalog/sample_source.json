@@ -1,0 +1,40 @@
+{
+  "schema_version": 2,
+  "source": {
+    "name": "Fixture Rune Wiki",
+    "slug": "fixture-rune-wiki",
+    "source_type": "manual_json",
+    "attribution": "Synthetic test fixture; not a production source",
+    "source_url": "https://example.invalid/runes",
+    "adapter_version": "2.0"
+  },
+  "runes": [
+    {
+      "canonical_name": "  Archer’s   Tempo  ",
+      "slug": "archers-tempo",
+      "category": "Enhancement",
+      "concise_description": "Synthetic concise description.",
+      "active": true,
+      "verification_status": "unverified",
+      "external_id": "rune-1",
+      "source_url": "https://example.invalid/runes/1",
+      "aliases": [
+        {"alias": "Archer's Tempo", "alias_type": "spelling_variant", "language": "en"},
+        {"alias": "Tempo Rune", "alias_type": "community_term", "language": "en"}
+      ],
+      "tiers": [
+        {
+          "rarity": "Epic",
+          "external_id": "tier-1-epic",
+          "effect_text": "Synthetic attack-speed effect.",
+          "structured_effect_json": {
+            "condition": null,
+            "operation": "increase_percent",
+            "stat": "attack_speed",
+            "value": 12.5
+          }
+        }
+      ]
+    }
+  ]
+}

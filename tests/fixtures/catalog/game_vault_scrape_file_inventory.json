@@ -1,0 +1,7 @@
+{
+  "schema_version": "1.0",
+  "archives": [
+    {"name": "fixture.zip", "sha256": "7d92ec6717afa97ecd9720d70fdd0e49d1efc5ed21ca306452dee9478a0285b4"}
+  ],
+  "files": []
+}

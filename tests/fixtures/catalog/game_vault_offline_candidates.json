@@ -1,0 +1,26 @@
+{
+  "schema_version": "1.0",
+  "rune_definition_candidates": [
+    {"source_name": "Echo Scythe", "possible_category": "Etched", "source_section": "Etched Runes", "row_index": 1},
+    {"source_name": "Revive", "possible_category": "Blessing", "source_section": "Blessing Runes", "row_index": 1},
+    {"source_name": "Flame-Poison Seal", "possible_category": "Enhancement", "source_section": "Enhancement Runes", "row_index": 1},
+    {"source_name": "Frost-Thunder Touch", "possible_category": "Ability", "source_section": "Ability Runes", "row_index": 1}
+  ],
+  "rune_tier_effect_candidates": [
+    {"rune_name": "Echo Scythe", "rarity": "Mythic", "effect_text": "Scythe DMG +30%", "source_section": "Etched Runes"},
+    {"rune_name": "Revive", "rarity": "Legendary", "effect_text": "Revive once", "source_section": "Blessing Runes"},
+    {"rune_name": "Flame-Poison Seal", "rarity": "Fine", "effect_text": "Elemental DMG +10%", "source_section": "Enhancement Runes"},
+    {"rune_name": "Frost-Thunder Touch", "rarity": "Epic", "effect_text": "First effect\nSecond effect", "source_section": "Ability Runes"}
+  ],
+  "base_stat_candidates": [
+    {"category": "Enhancement", "rarity": "Fine", "stat": "ATK PWR", "value": 40, "unit": null}
+  ],
+  "enchantment_candidates": [
+    {"source_rune_name": "Flamenox Seal", "rarity_or_tier": "Epic", "effect": "Elemental DMG +12%", "source": {"section": "Enhancement Rune Enchantments", "row_index": 2}}
+  ],
+  "image_candidates": [
+    {"source_archive": "fixture.zip", "filename": "24px-Revive_Rune.png", "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "perceptual_hash": null, "width": 24, "height": 24, "file_type": "image/png", "referenced_by": [{"section": "Blessing Runes", "row_index": 1, "rune_name": "Revive"}]},
+    {"source_archive": "fixture.zip", "filename": "24px-Flame-Poison_Seal.png", "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "perceptual_hash": null, "width": 24, "height": 24, "file_type": "image/png", "referenced_by": [{"section": "Enhancement Runes", "row_index": 1, "rune_name": "Flame-Poison Seal"}]},
+    {"source_archive": "fixture.zip", "filename": "24px-Frost-Thunder_Touch.png", "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc", "perceptual_hash": null, "width": 24, "height": 24, "file_type": "image/png", "referenced_by": [{"section": "Ability Runes", "row_index": 1, "rune_name": "Frost-Thunder Touch"}]}
+  ]
+}

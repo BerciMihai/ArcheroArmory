@@ -1,49 +1,144 @@
-from contextlib import asynccontextmanager
 from pathlib import Path
+from datetime import UTC, datetime
+import json
+from urllib.parse import urlparse
 
-from fastapi import Depends, FastAPI, Request
+from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
+from pydantic import ValidationError
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session, joinedload
 
+from app.catalog.adapters import AdapterConfigurationError, load_registered_source
+from app.catalog.service import resolve_conflict, synchronize_catalog
+from app.catalog_sources import CatalogValidationError
 from app.config import settings
-from app.database import SessionLocal, get_db
-from app.models import Build, CollectionItem, Hero
-from app.seed import seed_database
+from app.database import get_db
+from app.models import (
+    AccountProfile,
+    AccountRune,
+    Build,
+    BuildEquipment,
+    BuildPet,
+    BuildRelic,
+    BuildRune,
+    CatalogConflict,
+    CatalogSource,
+    CatalogSourceRecord,
+    Equipment,
+    Hero,
+    ImportCandidate,
+    ImportSession,
+    Pet,
+    Relic,
+    RuneBaseStat,
+    RuneDefinition,
+    RuneEnchantment,
+    RuneTier,
+    CATALOG_CONFLICT_RESOLUTIONS,
+    CATALOG_VERIFICATION_STATUSES,
+    RUNE_CATEGORIES,
+)
+from app.snapshot import DEFAULT_SNAPSHOT_PATH, SnapshotValidationError, write_snapshot
+from app.validation import AccountRuneInput, BuildInput, EquipmentInput, HeroInput, ImportCandidateReviewInput, RuneDefinitionInput
 
 
 BASE_DIR = Path(__file__).resolve().parent
 templates = Jinja2Templates(directory=BASE_DIR / "templates")
-
-
-@asynccontextmanager
-async def lifespan(_: FastAPI):
-    # Schema creation is deliberately handled by Alembic; startup only adds demo data.
-    with SessionLocal() as db:
-        seed_database(db)
-    yield
-
-
-app = FastAPI(title=settings.app_name, version="1.0.0", lifespan=lifespan)
+app = FastAPI(title=settings.app_name, version="2.0.0")
 app.mount("/static", StaticFiles(directory=BASE_DIR / "static"), name="static")
-
 
 NAVIGATION = [
     ("dashboard", "Dashboard", "bi-speedometer2", "/"),
     ("heroes", "Heroes", "bi-person-badge", "/heroes"),
     ("equipment", "Equipment", "bi-shield-shaded", "/equipment"),
-    ("runes", "Runes", "bi-gem", "/runes"),
+    ("catalog", "Rune Catalog", "bi-journal-richtext", "/rune-catalog"),
+    ("catalog_sources", "Catalog Sources", "bi-database-gear", "/catalog-sources"),
+    ("catalog_conflicts", "Catalog Conflicts", "bi-exclamation-diamond", "/catalog-conflicts"),
+    ("runes", "My Runes", "bi-gem", "/runes"),
     ("relics", "Relics", "bi-trophy", "/relics"),
     ("pets", "Pets", "bi-stars", "/pets"),
     ("builds", "Builds", "bi-tools", "/builds"),
+    ("imports", "Import Review", "bi-inboxes", "/imports"),
     ("settings", "Settings", "bi-gear", "/settings"),
 ]
 
 
 def context(request: Request, active: str, **values):
-    return {"request": request, "app_name": settings.app_name, "navigation": NAVIGATION, "active": active, **values}
+    return {
+        "request": request,
+        "app_name": settings.app_name,
+        "navigation": NAVIGATION,
+        "active": active,
+        **values,
+    }
+
+
+def validation_errors(exc: ValidationError) -> dict[str, str]:
+    return {str(error["loc"][-1]): error["msg"] for error in exc.errors()}
+
+
+def same_origin_write(request: Request) -> None:
+    """Single gate for write routes; a token check can be added here later."""
+    origin = request.headers.get("origin")
+    if origin and urlparse(origin).netloc != request.headers.get("host"):
+        raise HTTPException(status_code=403, detail="Cross-origin writes are not allowed.")
+
+
+def render(request: Request, name: str, active: str, status_code: int = 200, **values):
+    return templates.TemplateResponse(
+        request=request,
+        name=name,
+        context=context(request, active, **values),
+        status_code=status_code,
+    )
+
+
+def build_query():
+    return select(Build).options(
+        joinedload(Build.hero),
+        joinedload(Build.rune_links).joinedload(BuildRune.account_rune).joinedload(AccountRune.rune_definition),
+        joinedload(Build.equipment_links).joinedload(BuildEquipment.equipment),
+        joinedload(Build.relic_links).joinedload(BuildRelic.relic),
+        joinedload(Build.pet_links).joinedload(BuildPet.pet),
+    )
+
+
+def hero_workspace(request: Request, db: Session, **values):
+    heroes = db.scalars(select(Hero).order_by(Hero.active.desc(), Hero.name)).all()
+    return render(request, "partials/heroes_workspace.html", "heroes", heroes=heroes, **values)
+
+
+def rune_workspace(request: Request, db: Session, **values):
+    runes = db.scalars(select(AccountRune).options(joinedload(AccountRune.rune_definition)).join(AccountRune.rune_definition).order_by(RuneDefinition.category, RuneDefinition.canonical_name, AccountRune.rarity)).all()
+    rarities = db.scalars(select(AccountRune.rarity).distinct().order_by(AccountRune.rarity)).all()
+    return render(request, "partials/runes_workspace.html", "runes", runes=runes, rarities=rarities, categories=RUNE_CATEGORIES, **values)
+
+
+def equipment_workspace(request: Request, db: Session, **values):
+    items = db.scalars(select(Equipment).order_by(Equipment.slot, Equipment.name)).all()
+    return render(request, "partials/equipment_workspace.html", "equipment", items=items, **values)
+
+
+def build_workspace(request: Request, db: Session, **values):
+    builds = db.scalars(build_query().order_by(Build.name)).unique().all()
+    return render(request, "partials/builds_workspace.html", "builds", builds=builds, **values)
+
+
+def build_form_options(db: Session) -> dict:
+    return {
+        "heroes": db.scalars(select(Hero).order_by(Hero.name)).all(),
+        "runes": db.scalars(select(AccountRune).options(joinedload(AccountRune.rune_definition)).join(AccountRune.rune_definition).order_by(RuneDefinition.category, RuneDefinition.canonical_name, AccountRune.rarity)).all(),
+        "equipment": db.scalars(select(Equipment).order_by(Equipment.slot, Equipment.name)).all(),
+        "relics": db.scalars(select(Relic).order_by(Relic.name)).all(),
+        "pets": db.scalars(select(Pet).order_by(Pet.name)).all(),
+    }
+
+
+def current_account(db: Session) -> AccountProfile | None:
+    return db.scalar(select(AccountProfile).order_by(AccountProfile.id).limit(1))
 
 
 @app.get("/health", tags=["system"])
@@ -53,41 +148,701 @@ def health() -> dict[str, str]:
 
 @app.get("/", response_class=HTMLResponse)
 def dashboard(request: Request, db: Session = Depends(get_db)):
-    categories = ["equipment", "runes", "relics", "pets"]
-    counts = {category: db.scalar(select(func.count(CollectionItem.id)).where(CollectionItem.category == category)) or 0 for category in categories}
-    counts["heroes"] = db.scalar(select(func.count(Hero.id))) or 0
-    counts["builds"] = db.scalar(select(func.count(Build.id))) or 0
-    active_hero = db.scalar(select(Hero).where(Hero.active.is_(True)))
-    recent_builds = db.scalars(select(Build).options(joinedload(Build.hero)).order_by(Build.updated_at.desc()).limit(4)).all()
-    return templates.TemplateResponse(request=request, name="dashboard.html", context=context(request, "dashboard", counts=counts, active_hero=active_hero, recent_builds=recent_builds))
+    metrics = {
+        "runes": db.scalar(select(func.coalesce(func.sum(AccountRune.quantity), 0))) or 0,
+        "verified_runes": db.scalar(select(func.count(AccountRune.id)).where(AccountRune.verified.is_(True))) or 0,
+        "equipped_runes": db.scalar(select(func.count(AccountRune.id)).where(AccountRune.equipped.is_(True))) or 0,
+        "equipment": db.scalar(select(func.count(Equipment.id))) or 0,
+        "builds": db.scalar(select(func.count(Build.id))) or 0,
+    }
+    active_hero = db.scalar(select(Hero).where(Hero.active.is_(True)).order_by(Hero.id).limit(1))
+    recent_builds = db.scalars(build_query().order_by(Build.updated_at.desc()).limit(4)).unique().all()
+    return render(request, "dashboard.html", "dashboard", metrics=metrics, active_hero=active_hero, recent_builds=recent_builds)
 
 
 @app.get("/heroes", response_class=HTMLResponse)
-def heroes(request: Request, db: Session = Depends(get_db)):
-    items = db.scalars(select(Hero).order_by(Hero.active.desc(), Hero.level.desc())).all()
-    return templates.TemplateResponse(request=request, name="heroes.html", context=context(request, "heroes", heroes=items))
+def heroes_page(request: Request, db: Session = Depends(get_db)):
+    heroes = db.scalars(select(Hero).order_by(Hero.active.desc(), Hero.name)).all()
+    return render(request, "heroes.html", "heroes", heroes=heroes)
+
+
+@app.get("/heroes/new", response_class=HTMLResponse)
+def hero_new(request: Request):
+    return render(request, "partials/hero_form.html", "heroes", hero=None, values={}, errors={})
+
+
+@app.get("/heroes/{hero_id}/edit", response_class=HTMLResponse)
+def hero_edit(hero_id: int, request: Request, db: Session = Depends(get_db)):
+    hero = db.get(Hero, hero_id)
+    if not hero:
+        raise HTTPException(status_code=404)
+    return render(request, "partials/hero_form.html", "heroes", hero=hero, values={}, errors={})
+
+
+async def save_hero(request: Request, db: Session, hero: Hero | None):
+    same_origin_write(request)
+    form = await request.form()
+    raw = {"name": form.get("name", ""), "level": form.get("level"), "rarity": form.get("rarity"), "stars": form.get("stars"), "active": form.get("active") == "on", "notes": form.get("notes")}
+    try:
+        values = HeroInput.model_validate(raw)
+    except ValidationError as exc:
+        return render(request, "partials/hero_form.html", "heroes", status_code=422, hero=hero, values=raw, errors=validation_errors(exc))
+    duplicate = db.scalar(select(Hero).where(Hero.name == values.name, Hero.id != (hero.id if hero else 0)))
+    if duplicate:
+        return render(request, "partials/hero_form.html", "heroes", status_code=422, hero=hero, values=raw, errors={"name": "A hero with this name already exists."})
+    if values.active:
+        for item in db.scalars(select(Hero).where(Hero.active.is_(True))).all():
+            item.active = False
+    if hero is None:
+        hero = Hero()
+        db.add(hero)
+    for key, value in values.model_dump().items():
+        setattr(hero, key, value)
+    db.commit()
+    return hero_workspace(request, db, flash="Hero saved.")
+
+
+@app.post("/heroes", response_class=HTMLResponse)
+async def hero_create(request: Request, db: Session = Depends(get_db)):
+    return await save_hero(request, db, None)
+
+
+@app.put("/heroes/{hero_id}", response_class=HTMLResponse)
+async def hero_update(hero_id: int, request: Request, db: Session = Depends(get_db)):
+    hero = db.get(Hero, hero_id)
+    if not hero:
+        raise HTTPException(status_code=404)
+    return await save_hero(request, db, hero)
+
+
+@app.delete("/heroes/{hero_id}", response_class=HTMLResponse)
+def hero_delete(hero_id: int, request: Request, db: Session = Depends(get_db)):
+    same_origin_write(request)
+    hero = db.get(Hero, hero_id)
+    if not hero:
+        raise HTTPException(status_code=404)
+    if db.scalar(select(func.count(Build.id)).where(Build.hero_id == hero_id)):
+        return hero_workspace(request, db, flash_error="Delete the hero's saved builds first.")
+    db.delete(hero)
+    db.commit()
+    return hero_workspace(request, db, flash="Hero deleted.")
+
+
+@app.get("/runes", response_class=HTMLResponse)
+def runes_page(request: Request, db: Session = Depends(get_db)):
+    runes = db.scalars(select(AccountRune).options(joinedload(AccountRune.rune_definition)).join(AccountRune.rune_definition).order_by(RuneDefinition.category, RuneDefinition.canonical_name, AccountRune.rarity)).all()
+    rarities = db.scalars(select(AccountRune.rarity).distinct().order_by(AccountRune.rarity)).all()
+    return render(request, "runes.html", "runes", runes=runes, rarities=rarities, categories=RUNE_CATEGORIES)
+
+
+@app.get("/runes/list", response_class=HTMLResponse)
+def rune_list(request: Request, category: str = "", q: str = "", rarity: str = "", equipped: str = "", verified: str = "", sort: str = "category", db: Session = Depends(get_db)):
+    statement = select(AccountRune).options(joinedload(AccountRune.rune_definition)).join(AccountRune.rune_definition)
+    if category in RUNE_CATEGORIES:
+        statement = statement.where(RuneDefinition.category == category)
+    if q.strip():
+        statement = statement.where(or_(RuneDefinition.canonical_name.ilike(f"%{q.strip()}%"), AccountRune.notes.ilike(f"%{q.strip()}%")))
+    if rarity:
+        statement = statement.where(AccountRune.rarity == rarity)
+    if equipped == "yes":
+        statement = statement.where(AccountRune.equipped.is_(True))
+    if verified == "yes":
+        statement = statement.where(AccountRune.verified.is_(True))
+    elif verified == "no":
+        statement = statement.where(AccountRune.verified.is_(False))
+    order = {"category": (RuneDefinition.category, RuneDefinition.canonical_name), "rarity": (AccountRune.rarity, RuneDefinition.canonical_name), "enhancement": (AccountRune.enhancement_level.desc(), RuneDefinition.canonical_name), "name": (RuneDefinition.canonical_name,)}.get(sort, (RuneDefinition.category, RuneDefinition.canonical_name))
+    items = db.scalars(statement.order_by(*order)).all()
+    return render(request, "partials/rune_results.html", "runes", runes=items)
+
+
+@app.get("/runes/{rune_id}/edit", response_class=HTMLResponse)
+def rune_edit(rune_id: int, request: Request, db: Session = Depends(get_db)):
+    rune = db.scalar(select(AccountRune).options(joinedload(AccountRune.rune_definition)).where(AccountRune.id == rune_id))
+    if not rune:
+        raise HTTPException(status_code=404)
+    return render(request, "partials/rune_form.html", "runes", rune=rune, values={}, errors={})
+
+
+async def save_rune(request: Request, db: Session, rune: AccountRune):
+    same_origin_write(request)
+    form = await request.form()
+    raw = {key: form.get(key) for key in ("rune_definition_id", "rarity", "enhancement_level", "quantity", "equipped_slot", "notes")}
+    raw.update(equipped=form.get("equipped") == "on", verified=form.get("verified") == "on")
+    try:
+        values = AccountRuneInput.model_validate(raw)
+    except ValidationError as exc:
+        return render(request, "partials/rune_form.html", "runes", status_code=422, rune=rune, values=raw, errors=validation_errors(exc))
+    duplicate = db.scalar(select(AccountRune).where(AccountRune.account_id == rune.account_id, AccountRune.rune_definition_id == values.rune_definition_id, AccountRune.rarity == values.rarity, AccountRune.enhancement_level == values.enhancement_level, AccountRune.id != rune.id))
+    if duplicate:
+        return render(request, "partials/rune_form.html", "runes", status_code=422, rune=rune, values=raw, errors={"rarity": "This inventory entry already exists at the selected rarity and enhancement level."})
+    for key, value in values.model_dump().items():
+        setattr(rune, key, value)
+    db.commit()
+    return rune_workspace(request, db, flash="Inventory rune saved.")
+
+
+@app.put("/runes/{rune_id}", response_class=HTMLResponse)
+async def rune_update(rune_id: int, request: Request, db: Session = Depends(get_db)):
+    rune = db.get(AccountRune, rune_id)
+    if not rune:
+        raise HTTPException(status_code=404)
+    return await save_rune(request, db, rune)
+
+
+@app.delete("/runes/{rune_id}", response_class=HTMLResponse)
+def rune_delete(rune_id: int, request: Request, db: Session = Depends(get_db)):
+    same_origin_write(request)
+    rune = db.get(AccountRune, rune_id)
+    if not rune:
+        raise HTTPException(status_code=404)
+    db.delete(rune)
+    db.commit()
+    return rune_workspace(request, db, flash="Inventory rune deleted. The catalog definition was preserved.")
+
+
+def catalog_query(category: str, q: str, rarity: str, active: str, verification: str = "", source: str = ""):
+    statement = select(RuneDefinition).options(
+        joinedload(RuneDefinition.tiers),
+        joinedload(RuneDefinition.aliases),
+        joinedload(RuneDefinition.enchantments),
+        joinedload(RuneDefinition.icon_metadata),
+        joinedload(RuneDefinition.source_records).joinedload(CatalogSourceRecord.catalog_source),
+        joinedload(RuneDefinition.conflicts),
+    )
+    if rarity:
+        statement = statement.join(RuneDefinition.tiers).where(RuneTier.rarity == rarity)
+    if category in RUNE_CATEGORIES:
+        statement = statement.where(RuneDefinition.category == category)
+    if q.strip():
+        statement = statement.where(or_(RuneDefinition.canonical_name.ilike(f"%{q.strip()}%"), RuneDefinition.concise_description.ilike(f"%{q.strip()}%")))
+    if active == "yes":
+        statement = statement.where(RuneDefinition.active.is_(True))
+    elif active == "no":
+        statement = statement.where(RuneDefinition.active.is_(False))
+    if verification in CATALOG_VERIFICATION_STATUSES:
+        statement = statement.where(RuneDefinition.verification_status == verification)
+    if source:
+        statement = statement.join(RuneDefinition.source_records).join(CatalogSourceRecord.catalog_source).where(CatalogSource.slug == source)
+    return statement.order_by(RuneDefinition.category, RuneDefinition.canonical_name)
+
+
+@app.get("/rune-catalog", response_class=HTMLResponse)
+def catalog_page(request: Request, category: str = "", q: str = "", rarity: str = "", active: str = "", verification: str = "", source: str = "", effects: str = "show", db: Session = Depends(get_db)):
+    definitions = db.scalars(catalog_query(category, q, rarity, active, verification, source)).unique().all()
+    rarities = db.scalars(select(RuneTier.rarity).distinct().order_by(RuneTier.rarity)).all()
+    sources = db.scalars(select(CatalogSource).order_by(CatalogSource.priority, CatalogSource.name)).all()
+    return render(request, "catalog.html", "catalog", definitions=definitions, categories=RUNE_CATEGORIES, rarities=rarities, verification_statuses=CATALOG_VERIFICATION_STATUSES, sources=sources, show_effects=effects != "hide", catalog_admin=settings.catalog_admin_enabled)
+
+
+@app.get("/rune-catalog/list", response_class=HTMLResponse)
+def catalog_list(request: Request, category: str = "", q: str = "", rarity: str = "", active: str = "", verification: str = "", source: str = "", effects: str = "show", db: Session = Depends(get_db)):
+    definitions = db.scalars(catalog_query(category, q, rarity, active, verification, source)).unique().all()
+    return render(request, "partials/catalog_results.html", "catalog", definitions=definitions, show_effects=effects != "hide", catalog_admin=settings.catalog_admin_enabled)
+
+
+@app.get("/rune-catalog/{definition_id}", response_class=HTMLResponse)
+def catalog_detail(definition_id: int, request: Request, db: Session = Depends(get_db)):
+    definition = db.scalar(
+        select(RuneDefinition)
+        .options(
+            joinedload(RuneDefinition.tiers).joinedload(RuneTier.source_records),
+            joinedload(RuneDefinition.aliases),
+            joinedload(RuneDefinition.enchantments),
+            joinedload(RuneDefinition.icon_metadata),
+            joinedload(RuneDefinition.source_records).joinedload(CatalogSourceRecord.catalog_source),
+            joinedload(RuneDefinition.conflicts),
+        )
+        .where(RuneDefinition.id == definition_id)
+    )
+    if not definition:
+        raise HTTPException(status_code=404)
+    base_stats = db.scalars(
+        select(RuneBaseStat)
+        .where(RuneBaseStat.category == definition.category)
+        .order_by(RuneBaseStat.rarity, RuneBaseStat.stat_name)
+    ).all()
+    category_enchantments = db.scalars(
+        select(RuneEnchantment)
+        .where(RuneEnchantment.category == definition.category, RuneEnchantment.rune_definition_id.is_(None))
+        .order_by(RuneEnchantment.tier_label)
+    ).all()
+    return render(
+        request,
+        "catalog_detail.html",
+        "catalog",
+        definition=definition,
+        base_stats=base_stats,
+        category_enchantments=category_enchantments,
+    )
+
+
+@app.get("/rune-catalog/{definition_id}/add", response_class=HTMLResponse)
+def catalog_add_form(definition_id: int, request: Request, db: Session = Depends(get_db)):
+    definition = db.scalar(select(RuneDefinition).options(joinedload(RuneDefinition.tiers)).where(RuneDefinition.id == definition_id))
+    if not definition:
+        raise HTTPException(status_code=404)
+    return render(request, "partials/catalog_add_form.html", "catalog", definition=definition, values={"enhancement_level": 0, "quantity": 1}, errors={})
+
+
+@app.post("/rune-catalog/{definition_id}/add", response_class=HTMLResponse)
+async def catalog_add_inventory(definition_id: int, request: Request, db: Session = Depends(get_db)):
+    same_origin_write(request)
+    definition = db.scalar(select(RuneDefinition).options(joinedload(RuneDefinition.tiers)).where(RuneDefinition.id == definition_id))
+    if not definition:
+        raise HTTPException(status_code=404)
+    account = current_account(db)
+    if not account:
+        return render(request, "partials/catalog_add_form.html", "catalog", status_code=422, definition=definition, values={}, errors={"account": "Create a local account profile before adding inventory."})
+    form = await request.form()
+    raw = {key: form.get(key) for key in ("rarity", "enhancement_level", "quantity", "equipped_slot", "notes")}
+    raw.update(rune_definition_id=definition_id, equipped=form.get("equipped") == "on", verified=False)
+    try:
+        values = AccountRuneInput.model_validate(raw)
+    except ValidationError as exc:
+        return render(request, "partials/catalog_add_form.html", "catalog", status_code=422, definition=definition, values=raw, errors=validation_errors(exc))
+    existing = db.scalar(select(AccountRune).where(AccountRune.account_id == account.id, AccountRune.rune_definition_id == definition_id, AccountRune.rarity == values.rarity, AccountRune.enhancement_level == values.enhancement_level))
+    if existing:
+        return render(request, "partials/catalog_add_form.html", "catalog", status_code=422, definition=definition, values=raw, errors={"rarity": "This rune, rarity, and enhancement level already exist in your inventory."})
+    db.add(AccountRune(account_id=account.id, **values.model_dump()))
+    db.commit()
+    return render(request, "partials/catalog_add_form.html", "catalog", definition=definition, values={}, errors={}, success="Added to My Runes.")
+
+
+@app.get("/rune-catalog/{definition_id}/edit", response_class=HTMLResponse)
+def catalog_edit_form(definition_id: int, request: Request, db: Session = Depends(get_db)):
+    if not settings.catalog_admin_enabled:
+        raise HTTPException(status_code=403, detail="Catalog administration is disabled.")
+    definition = db.scalar(select(RuneDefinition).options(joinedload(RuneDefinition.tiers)).where(RuneDefinition.id == definition_id))
+    if not definition:
+        raise HTTPException(status_code=404)
+    return render(request, "partials/catalog_edit_form.html", "catalog", definition=definition, values={}, errors={}, categories=RUNE_CATEGORIES, verification_statuses=CATALOG_VERIFICATION_STATUSES)
+
+
+@app.put("/rune-catalog/{definition_id}", response_class=HTMLResponse)
+async def catalog_edit(definition_id: int, request: Request, db: Session = Depends(get_db)):
+    same_origin_write(request)
+    if not settings.catalog_admin_enabled:
+        raise HTTPException(status_code=403, detail="Catalog administration is disabled.")
+    definition = db.scalar(select(RuneDefinition).options(joinedload(RuneDefinition.tiers)).where(RuneDefinition.id == definition_id))
+    if not definition:
+        raise HTTPException(status_code=404)
+    form = await request.form()
+    raw = {key: form.get(key) for key in ("canonical_name", "slug", "category", "concise_description", "icon_key", "introduced_in_version", "deprecated_in_version", "verification_status")}
+    raw["active"] = form.get("active") == "on"
+    try:
+        values = RuneDefinitionInput.model_validate(raw)
+    except ValidationError as exc:
+        return render(request, "partials/catalog_edit_form.html", "catalog", status_code=422, definition=definition, values=raw, errors=validation_errors(exc), categories=RUNE_CATEGORIES, verification_statuses=CATALOG_VERIFICATION_STATUSES)
+    conflict = db.scalar(select(RuneDefinition).where(or_(RuneDefinition.slug == values.slug, (RuneDefinition.category == values.category) & (RuneDefinition.canonical_name == values.canonical_name)), RuneDefinition.id != definition.id))
+    if conflict:
+        return render(request, "partials/catalog_edit_form.html", "catalog", status_code=422, definition=definition, values=raw, errors={"slug": "Slug or category/name already exists."}, categories=RUNE_CATEGORIES, verification_statuses=CATALOG_VERIFICATION_STATUSES)
+    for key, value in values.model_dump().items():
+        setattr(definition, key, value)
+    structured_errors: dict[str, str] = {}
+    for tier in definition.tiers:
+        tier.effect_text = form.get(f"tier_effect_{tier.id}") or None
+        structured = form.get(f"tier_structured_{tier.id}") or None
+        if structured:
+            try:
+                tier.structured_effect_json = json.dumps(json.loads(structured), ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+            except json.JSONDecodeError:
+                structured_errors[f"tier_{tier.id}"] = f"{tier.rarity} structured effect must be valid JSON."
+        else:
+            tier.structured_effect_json = None
+    if structured_errors:
+        db.rollback()
+        return render(request, "partials/catalog_edit_form.html", "catalog", status_code=422, definition=definition, values=raw, errors=structured_errors, categories=RUNE_CATEGORIES, verification_statuses=CATALOG_VERIFICATION_STATUSES)
+    db.commit()
+    return render(request, "partials/catalog_edit_form.html", "catalog", definition=definition, values={}, errors={}, categories=RUNE_CATEGORIES, verification_statuses=CATALOG_VERIFICATION_STATUSES, success="Catalog definition updated.")
+
+
+def source_rows(db: Session):
+    sources = db.scalars(select(CatalogSource).order_by(CatalogSource.priority, CatalogSource.name)).all()
+    rows = []
+    for source in sources:
+        record_count = db.scalar(
+            select(func.count(CatalogSourceRecord.id)).where(CatalogSourceRecord.catalog_source_id == source.id)
+        ) or 0
+        conflict_count = db.scalar(
+            select(func.count(CatalogConflict.id))
+            .join(CatalogConflict.incoming_source_record)
+            .where(CatalogSourceRecord.catalog_source_id == source.id, CatalogConflict.status == "open")
+        ) or 0
+        rows.append({"source": source, "record_count": record_count, "conflict_count": conflict_count})
+    return rows
+
+
+@app.get("/catalog-sources", response_class=HTMLResponse)
+def catalog_sources_page(request: Request, db: Session = Depends(get_db)):
+    return render(request, "catalog_sources.html", "catalog_sources", rows=source_rows(db), report=None)
+
+
+@app.post("/catalog-sources/{source_id}/sync", response_class=HTMLResponse)
+async def catalog_source_sync(source_id: int, request: Request, db: Session = Depends(get_db)):
+    same_origin_write(request)
+    source = db.get(CatalogSource, source_id)
+    if not source:
+        raise HTTPException(status_code=404)
+    form = await request.form()
+    mode = form.get("mode")
+    if mode not in ("dry-run", "apply"):
+        raise HTTPException(status_code=422, detail="Choose dry-run or apply explicitly.")
+    if not source.enabled:
+        return render(request, "partials/catalog_sources_workspace.html", "catalog_sources", status_code=422, rows=source_rows(db), report=None, error="This source is disabled.")
+    try:
+        payload = load_registered_source(source)
+        report = synchronize_catalog(db, payload, dry_run=mode != "apply")
+    except (AdapterConfigurationError, CatalogValidationError) as exc:
+        return render(request, "partials/catalog_sources_workspace.html", "catalog_sources", status_code=422, rows=source_rows(db), report=None, error=str(exc))
+    return render(request, "partials/catalog_sources_workspace.html", "catalog_sources", rows=source_rows(db), report=report, mode=mode, source_name=source.name)
+
+
+@app.post("/catalog-sources/{source_id}/enabled", response_class=HTMLResponse)
+async def catalog_source_enabled(source_id: int, request: Request, db: Session = Depends(get_db)):
+    same_origin_write(request)
+    source = db.get(CatalogSource, source_id)
+    if not source:
+        raise HTTPException(status_code=404)
+    form = await request.form()
+    requested = form.get("enabled")
+    if requested not in ("true", "false"):
+        raise HTTPException(status_code=422, detail="enabled must be true or false")
+    source.enabled = requested == "true"
+    db.commit()
+    return render(request, "partials/catalog_sources_workspace.html", "catalog_sources", rows=source_rows(db), report=None, flash=f"{source.name} {'enabled' if source.enabled else 'disabled'}.")
+
+
+@app.get("/catalog-import-review", response_class=HTMLResponse)
+def catalog_import_review_page(request: Request, db: Session = Depends(get_db)):
+    records = db.scalars(
+        select(CatalogSourceRecord)
+        .options(joinedload(CatalogSourceRecord.catalog_source), joinedload(CatalogSourceRecord.rune_definition))
+        .order_by(CatalogSourceRecord.last_seen_at.desc())
+        .limit(200)
+    ).all()
+    conflicts = db.scalars(
+        select(CatalogConflict)
+        .options(joinedload(CatalogConflict.incoming_source_record).joinedload(CatalogSourceRecord.catalog_source))
+        .where(CatalogConflict.status == "open")
+        .order_by(CatalogConflict.created_at.desc())
+    ).all()
+    return render(request, "catalog_import_review.html", "catalog_sources", records=records, conflicts=conflicts)
+
+
+@app.get("/catalog-conflicts", response_class=HTMLResponse)
+def catalog_conflicts_page(request: Request, status: str = "open", db: Session = Depends(get_db)):
+    statement = select(CatalogConflict).options(
+        joinedload(CatalogConflict.rune_definition),
+        joinedload(CatalogConflict.rune_tier),
+        joinedload(CatalogConflict.incoming_source_record).joinedload(CatalogSourceRecord.catalog_source),
+    )
+    if status in ("open", "resolved", "ignored"):
+        statement = statement.where(CatalogConflict.status == status)
+    conflicts = db.scalars(statement.order_by(CatalogConflict.created_at.desc())).all()
+    return render(request, "catalog_conflicts.html", "catalog_conflicts", conflicts=conflicts, selected_status=status, resolutions=CATALOG_CONFLICT_RESOLUTIONS)
+
+
+@app.post("/catalog-conflicts/{conflict_id}/resolve", response_class=HTMLResponse)
+async def catalog_conflict_resolve(conflict_id: int, request: Request, db: Session = Depends(get_db)):
+    same_origin_write(request)
+    conflict = db.scalar(
+        select(CatalogConflict)
+        .options(joinedload(CatalogConflict.rune_definition), joinedload(CatalogConflict.rune_tier))
+        .where(CatalogConflict.id == conflict_id)
+    )
+    if not conflict:
+        raise HTTPException(status_code=404)
+    form = await request.form()
+    resolution = str(form.get("resolution") or "")
+    if resolution not in CATALOG_CONFLICT_RESOLUTIONS:
+        raise HTTPException(status_code=422, detail="Invalid conflict resolution.")
+    resolve_conflict(db, conflict, resolution)
+    remaining = db.scalars(
+        select(CatalogConflict)
+        .options(
+            joinedload(CatalogConflict.rune_definition),
+            joinedload(CatalogConflict.rune_tier),
+            joinedload(CatalogConflict.incoming_source_record).joinedload(CatalogSourceRecord.catalog_source),
+        )
+        .where(CatalogConflict.status == "open")
+        .order_by(CatalogConflict.created_at.desc())
+    ).all()
+    return render(request, "partials/catalog_conflict_list.html", "catalog_conflicts", conflicts=remaining, selected_status="open", resolutions=CATALOG_CONFLICT_RESOLUTIONS, flash="Conflict resolved.")
+
+
+@app.get("/equipment", response_class=HTMLResponse)
+def equipment_page(request: Request, db: Session = Depends(get_db)):
+    items = db.scalars(select(Equipment).order_by(Equipment.slot, Equipment.name)).all()
+    return render(request, "equipment.html", "equipment", items=items)
+
+
+@app.get("/equipment/new", response_class=HTMLResponse)
+def equipment_new(request: Request):
+    return render(request, "partials/equipment_form.html", "equipment", item=None, values={"enhancement_level": 0}, errors={})
+
+
+@app.get("/equipment/{item_id}/edit", response_class=HTMLResponse)
+def equipment_edit(item_id: int, request: Request, db: Session = Depends(get_db)):
+    item = db.get(Equipment, item_id)
+    if not item:
+        raise HTTPException(status_code=404)
+    return render(request, "partials/equipment_form.html", "equipment", item=item, values={}, errors={})
+
+
+async def save_equipment(request: Request, db: Session, item: Equipment | None):
+    same_origin_write(request)
+    form = await request.form()
+    raw = {key: form.get(key) for key in ("name", "slot", "set_name", "rarity", "enhancement_level", "item_level", "notes")}
+    raw.update(equipped=form.get("equipped") == "on", verified=form.get("verified") == "on")
+    try:
+        values = EquipmentInput.model_validate(raw)
+    except ValidationError as exc:
+        return render(request, "partials/equipment_form.html", "equipment", status_code=422, item=item, values=raw, errors=validation_errors(exc))
+    if item is None:
+        item = Equipment()
+        db.add(item)
+    for key, value in values.model_dump().items():
+        setattr(item, key, value)
+    db.commit()
+    return equipment_workspace(request, db, flash="Equipment saved.")
+
+
+@app.post("/equipment", response_class=HTMLResponse)
+async def equipment_create(request: Request, db: Session = Depends(get_db)):
+    return await save_equipment(request, db, None)
+
+
+@app.put("/equipment/{item_id}", response_class=HTMLResponse)
+async def equipment_update(item_id: int, request: Request, db: Session = Depends(get_db)):
+    item = db.get(Equipment, item_id)
+    if not item:
+        raise HTTPException(status_code=404)
+    return await save_equipment(request, db, item)
+
+
+@app.delete("/equipment/{item_id}", response_class=HTMLResponse)
+def equipment_delete(item_id: int, request: Request, db: Session = Depends(get_db)):
+    same_origin_write(request)
+    item = db.get(Equipment, item_id)
+    if not item:
+        raise HTTPException(status_code=404)
+    db.delete(item)
+    db.commit()
+    return equipment_workspace(request, db, flash="Equipment deleted.")
 
 
 @app.get("/builds", response_class=HTMLResponse)
-def builds(request: Request, db: Session = Depends(get_db)):
-    items = db.scalars(select(Build).options(joinedload(Build.hero)).order_by(Build.updated_at.desc())).all()
-    return templates.TemplateResponse(request=request, name="builds.html", context=context(request, "builds", builds=items))
+def builds_page(request: Request, db: Session = Depends(get_db)):
+    builds = db.scalars(build_query().order_by(Build.name)).unique().all()
+    return render(request, "builds.html", "builds", builds=builds)
+
+
+@app.get("/builds/new", response_class=HTMLResponse)
+def build_new(request: Request, db: Session = Depends(get_db)):
+    return render(request, "partials/build_form.html", "builds", build=None, values={}, errors={}, selected={}, **build_form_options(db))
+
+
+@app.get("/builds/{build_id}/edit", response_class=HTMLResponse)
+def build_edit(build_id: int, request: Request, db: Session = Depends(get_db)):
+    build = db.scalars(build_query().where(Build.id == build_id)).unique().first()
+    if not build:
+        raise HTTPException(status_code=404)
+    selected = {
+        "runes": {link.account_rune_id: link.slot_label for link in build.rune_links},
+        "equipment": {link.equipment_id: link.slot_label for link in build.equipment_links},
+        "relics": {link.relic_id: link.slot_label for link in build.relic_links},
+        "pets": {link.pet_id: link.slot_label for link in build.pet_links},
+    }
+    return render(request, "partials/build_form.html", "builds", build=build, values={}, errors={}, selected=selected, **build_form_options(db))
+
+
+async def save_build(request: Request, db: Session, build: Build | None):
+    same_origin_write(request)
+    form = await request.form()
+    raw = {"name": form.get("name"), "purpose": form.get("purpose"), "hero_id": form.get("hero_id"), "notes": form.get("notes")}
+    try:
+        values = BuildInput.model_validate(raw)
+    except ValidationError as exc:
+        return render(request, "partials/build_form.html", "builds", status_code=422, build=build, values=raw, errors=validation_errors(exc), selected={}, **build_form_options(db))
+    if not db.get(Hero, values.hero_id):
+        return render(request, "partials/build_form.html", "builds", status_code=422, build=build, values=raw, errors={"hero_id": "Select an existing hero."}, selected={}, **build_form_options(db))
+    duplicate = db.scalar(select(Build).where(Build.name == values.name, Build.id != (build.id if build else 0)))
+    if duplicate:
+        return render(request, "partials/build_form.html", "builds", status_code=422, build=build, values=raw, errors={"name": "A build with this name already exists."}, selected={}, **build_form_options(db))
+    selection_specs = (("rune", AccountRune, BuildRune, "account_rune_id"), ("equipment", Equipment, BuildEquipment, "equipment_id"), ("relic", Relic, BuildRelic, "relic_id"), ("pet", Pet, BuildPet, "pet_id"))
+    selected: dict[str, dict[int, str | None]] = {}
+    links: dict[str, list] = {}
+    for prefix, model, link_model, id_field in selection_specs:
+        ids = []
+        for raw_id in form.getlist(f"{prefix}_ids"):
+            try:
+                ids.append(int(raw_id))
+            except ValueError:
+                continue
+        existing = set(db.scalars(select(model.id).where(model.id.in_(ids))).all()) if ids else set()
+        if existing != set(ids):
+            return render(request, "partials/build_form.html", "builds", status_code=422, build=build, values=raw, errors={"associations": f"One or more selected {prefix} records no longer exist."}, selected=selected, **build_form_options(db))
+        slots = {item_id: (form.get(f"{prefix}_slot_{item_id}") or None) for item_id in ids}
+        selected[f"{prefix}s" if prefix != "equipment" else "equipment"] = slots
+        links[prefix] = [link_model(**{id_field: item_id}, slot_label=slots[item_id]) for item_id in ids]
+    if build is None:
+        build = Build()
+        db.add(build)
+    build.name, build.purpose, build.hero_id, build.notes = values.name, values.purpose, values.hero_id, values.notes
+    build.rune_links = links["rune"]
+    build.equipment_links = links["equipment"]
+    build.relic_links = links["relic"]
+    build.pet_links = links["pet"]
+    db.commit()
+    return build_workspace(request, db, flash="Build saved.")
+
+
+@app.post("/builds", response_class=HTMLResponse)
+async def build_create(request: Request, db: Session = Depends(get_db)):
+    return await save_build(request, db, None)
+
+
+@app.put("/builds/{build_id}", response_class=HTMLResponse)
+async def build_update(build_id: int, request: Request, db: Session = Depends(get_db)):
+    build = db.scalars(build_query().where(Build.id == build_id)).unique().first()
+    if not build:
+        raise HTTPException(status_code=404)
+    return await save_build(request, db, build)
+
+
+@app.delete("/builds/{build_id}", response_class=HTMLResponse)
+def build_delete(build_id: int, request: Request, db: Session = Depends(get_db)):
+    same_origin_write(request)
+    build = db.get(Build, build_id)
+    if not build:
+        raise HTTPException(status_code=404)
+    db.delete(build)
+    db.commit()
+    return build_workspace(request, db, flash="Build deleted.")
+
+
+def import_session_query():
+    return select(ImportSession).options(
+        joinedload(ImportSession.candidates).joinedload(ImportCandidate.rune_definition),
+        joinedload(ImportSession.account),
+    )
+
+
+@app.get("/imports", response_class=HTMLResponse)
+def imports_page(request: Request, db: Session = Depends(get_db)):
+    sessions = db.scalars(import_session_query().order_by(ImportSession.created_at.desc())).unique().all()
+    return render(request, "imports.html", "imports", sessions=sessions)
+
+
+@app.get("/imports/{session_id}", response_class=HTMLResponse)
+def import_review(session_id: int, request: Request, db: Session = Depends(get_db)):
+    session = db.scalars(import_session_query().where(ImportSession.id == session_id)).unique().first()
+    if not session:
+        raise HTTPException(status_code=404)
+    definitions = db.scalars(select(RuneDefinition).where(RuneDefinition.active.is_(True)).order_by(RuneDefinition.category, RuneDefinition.canonical_name)).all()
+    return render(request, "import_review.html", "imports", session=session, definitions=definitions)
+
+
+@app.put("/imports/candidates/{candidate_id}", response_class=HTMLResponse)
+async def review_candidate(candidate_id: int, request: Request, db: Session = Depends(get_db)):
+    same_origin_write(request)
+    candidate = db.get(ImportCandidate, candidate_id)
+    if not candidate:
+        raise HTTPException(status_code=404)
+    form = await request.form()
+    equipped_value = form.get("detected_equipped")
+    raw = {
+        "rune_definition_id": form.get("rune_definition_id"),
+        "detected_rarity": form.get("detected_rarity"),
+        "detected_enhancement_level": form.get("detected_enhancement_level"),
+        "detected_equipped": True if equipped_value == "yes" else False if equipped_value == "no" else None,
+        "status": form.get("status"),
+        "reviewer_notes": form.get("reviewer_notes"),
+    }
+    definitions = db.scalars(select(RuneDefinition).where(RuneDefinition.active.is_(True)).order_by(RuneDefinition.category, RuneDefinition.canonical_name)).all()
+    try:
+        values = ImportCandidateReviewInput.model_validate(raw)
+    except ValidationError as exc:
+        return render(request, "partials/import_candidate_form.html", "imports", status_code=422, candidate=candidate, definitions=definitions, values=raw, errors=validation_errors(exc))
+    if values.status == "accepted" and (values.rune_definition_id is None or not values.detected_rarity):
+        return render(request, "partials/import_candidate_form.html", "imports", status_code=422, candidate=candidate, definitions=definitions, values=raw, errors={"status": "Accepted candidates require a catalog match and rarity."})
+    if values.rune_definition_id and not db.get(RuneDefinition, values.rune_definition_id):
+        return render(request, "partials/import_candidate_form.html", "imports", status_code=422, candidate=candidate, definitions=definitions, values=raw, errors={"rune_definition_id": "Selected catalog rune no longer exists."})
+    for key, value in values.model_dump().items():
+        setattr(candidate, key, value)
+    db.commit()
+    db.refresh(candidate)
+    return render(request, "partials/import_candidate_form.html", "imports", candidate=candidate, definitions=definitions, values={}, errors={}, success="Candidate review saved.")
+
+
+@app.post("/imports/{session_id}/apply", response_class=HTMLResponse)
+def apply_import_candidates(session_id: int, request: Request, db: Session = Depends(get_db)):
+    same_origin_write(request)
+    session = db.scalars(import_session_query().where(ImportSession.id == session_id)).unique().first()
+    if not session:
+        raise HTTPException(status_code=404)
+    applied = 0
+    skipped = 0
+    for candidate in session.candidates:
+        if candidate.status != "accepted" or not candidate.rune_definition_id or not candidate.detected_rarity:
+            skipped += 1
+            continue
+        level = candidate.detected_enhancement_level or 0
+        account_rune = db.scalar(
+            select(AccountRune).where(
+                AccountRune.account_id == session.account_id,
+                AccountRune.rune_definition_id == candidate.rune_definition_id,
+                AccountRune.rarity == candidate.detected_rarity,
+                AccountRune.enhancement_level == level,
+            )
+        )
+        if account_rune is None:
+            account_rune = AccountRune(
+                account_id=session.account_id,
+                rune_definition_id=candidate.rune_definition_id,
+                rarity=candidate.detected_rarity,
+                enhancement_level=level,
+                quantity=1,
+                equipped=bool(candidate.detected_equipped),
+                detection_confidence=candidate.confidence,
+            )
+            db.add(account_rune)
+            applied += 1
+        else:
+            if candidate.detected_equipped is not None:
+                account_rune.equipped = candidate.detected_equipped
+            if candidate.confidence is not None:
+                account_rune.detection_confidence = candidate.confidence
+            skipped += 1
+    session.status = "accepted"
+    session.completed_at = datetime.now(UTC).replace(tzinfo=None)
+    db.commit()
+    session = db.scalars(import_session_query().where(ImportSession.id == session_id)).unique().first()
+    definitions = db.scalars(select(RuneDefinition).where(RuneDefinition.active.is_(True)).order_by(RuneDefinition.category, RuneDefinition.canonical_name)).all()
+    return render(request, "partials/import_review_workspace.html", "imports", session=session, definitions=definitions, flash=f"Applied {applied} candidate(s); {skipped} unchanged or skipped.")
+
+
+@app.get("/relics", response_class=HTMLResponse)
+def relics_page(request: Request, db: Session = Depends(get_db)):
+    return render(request, "simple_inventory.html", "relics", title="Relics", items=db.scalars(select(Relic).order_by(Relic.name)).all())
+
+
+@app.get("/pets", response_class=HTMLResponse)
+def pets_page(request: Request, db: Session = Depends(get_db)):
+    return render(request, "simple_inventory.html", "pets", title="Pets", items=db.scalars(select(Pet).order_by(Pet.name)).all())
 
 
 @app.get("/settings", response_class=HTMLResponse)
-def app_settings(request: Request):
-    return templates.TemplateResponse(request=request, name="settings.html", context=context(request, "settings", database_url=settings.database_url, port=settings.port))
+def settings_page(request: Request, db: Session = Depends(get_db)):
+    profile = db.scalar(select(AccountProfile).order_by(AccountProfile.id).limit(1))
+    return render(request, "settings.html", "settings", database_label=settings.safe_database_label, host=settings.host, port=settings.port, profile=profile, catalog_admin=settings.catalog_admin_enabled)
 
 
-@app.get("/{category}", response_class=HTMLResponse)
-def collection_page(category: str, request: Request, q: str = "", db: Session = Depends(get_db)):
-    if category not in {"equipment", "runes", "relics", "pets"}:
-        from fastapi import HTTPException
-        raise HTTPException(status_code=404)
-    statement = select(CollectionItem).where(CollectionItem.category == category)
-    if q.strip():
-        term = f"%{q.strip()}%"
-        statement = statement.where(or_(CollectionItem.name.ilike(term), CollectionItem.rarity.ilike(term)))
-    items = db.scalars(statement.order_by(CollectionItem.equipped.desc(), CollectionItem.level.desc())).all()
-    template = "partials/collection_table.html" if request.headers.get("HX-Request") == "true" else "collection.html"
-    return templates.TemplateResponse(request=request, name=template, context=context(request, category, category=category, items=items, q=q))
+@app.post("/settings/export-snapshot", response_class=HTMLResponse)
+def export_snapshot_ui(request: Request, db: Session = Depends(get_db)):
+    same_origin_write(request)
+    try:
+        changed = write_snapshot(db, DEFAULT_SNAPSHOT_PATH)
+    except SnapshotValidationError as exc:
+        return render(request, "partials/snapshot_status.html", "settings", status_code=422, error=str(exc), snapshot_path="shared/account_snapshot.json")
+    return render(request, "partials/snapshot_status.html", "settings", changed=changed, error=None, snapshot_path="shared/account_snapshot.json")

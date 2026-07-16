@@ -28,6 +28,15 @@ database/
 backups/
 logs/
 imports/
+catalog/source_snapshots/
+# Manually downloaded source archives, raw pages, images, and site assets
+catalog/manual_sources/
+reports/game_vault_scrape_file_inventory.json
+reports/game_vault_scrape_file_inventory.csv
+reports/game_vault_rune_data_candidates.json
+reports/game_vault_catalog_import_dry_run.json
+reports/game_vault_catalog_import_first_apply.json
+reports/game_vault_catalog_import_second_apply.json
 *.log
 
 # Build and package artifacts

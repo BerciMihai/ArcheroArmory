@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block title %}Catalog Conflicts · {{ app_name }}{% endblock %}
+{% block page_title %}Catalog Conflicts{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4"><div><span class="eyebrow">EXPLICIT RESOLUTION</span><h2 class="h4 mb-0">Catalog conflicts</h2></div><div class="btn-group">{% for status in ['open','resolved','ignored'] %}<a class="btn btn-sm {% if selected_status==status %}btn-light{% else %}btn-outline-light{% endif %}" href="/catalog-conflicts?status={{ status }}">{{ status|title }}</a>{% endfor %}</div></div>
+<div id="catalog-conflict-list">{% include "partials/catalog_conflict_list.html" %}</div>
+{% endblock %}
