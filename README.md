@@ -250,6 +250,32 @@ This script regenerates the snapshot, stages only `shared/account_snapshot.json`
 
 **This repository is public, so `shared/account_snapshot.json` is public account data. Review its diff before publishing.** Do not put private notes or identifying information into fields intended for the shared snapshot.
 
+### Verified account manifest and build context
+
+The public manifest `shared/import_manifests/boszmeg-runes-2026-07-14.json` records a manually reviewed in-game inventory observation. It contains only deliberate game-account facts: stable catalog slugs, owned rarity and enhancement values, equipment state, verification state, and two review notes. It does not contain the source video, captures, device metadata, local paths, network addresses, or media hashes.
+
+Preview the transactional import without modifying SQLite:
+
+```powershell
+python -m app.account.import_manifest shared\import_manifests\boszmeg-runes-2026-07-14.json --dry-run
+```
+
+Apply it explicitly:
+
+```powershell
+python -m app.account.import_manifest shared\import_manifests\boszmeg-runes-2026-07-14.json --apply
+```
+
+The importer requires every stable slug to exist in the global catalog, preserves existing `AccountRune` IDs and saved-build associations, never deletes unlisted inventory, and stops on ambiguous duplicate inventory records. Reapplying an unchanged manifest is idempotent.
+
+Generate the deterministic analysis input used for future user-directed build work:
+
+```powershell
+python -m app.builds.export_context
+```
+
+This writes `shared/build_context.json`, joining each owned rune to its matching rarity effect, category base stats, available enchantments, aliases, verification, and source attribution. It also lists equipped runes and unowned catalog alternatives. The export deliberately contains no recommendations, scoring, database IDs, local paths, media, credentials, or private network details. The **My Runes** page provides the same export action.
+
 ## Global rune catalog workflow
 
 The catalog and account inventory are intentionally different:

@@ -11,6 +11,7 @@ from pydantic import ValidationError
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session, joinedload
 
+from app.builds.context import DEFAULT_BUILD_CONTEXT_PATH, write_build_context
 from app.catalog.adapters import AdapterConfigurationError, load_registered_source
 from app.catalog.service import resolve_conflict, synchronize_catalog
 from app.catalog_sources import CatalogValidationError
@@ -112,9 +113,42 @@ def hero_workspace(request: Request, db: Session, **values):
 
 
 def rune_workspace(request: Request, db: Session, **values):
-    runes = db.scalars(select(AccountRune).options(joinedload(AccountRune.rune_definition)).join(AccountRune.rune_definition).order_by(RuneDefinition.category, RuneDefinition.canonical_name, AccountRune.rarity)).all()
+    runes = db.scalars(
+        select(AccountRune)
+        .options(joinedload(AccountRune.rune_definition).joinedload(RuneDefinition.tiers))
+        .join(AccountRune.rune_definition)
+        .order_by(RuneDefinition.category, RuneDefinition.canonical_name, AccountRune.rarity)
+    ).unique().all()
     rarities = db.scalars(select(AccountRune.rarity).distinct().order_by(AccountRune.rarity)).all()
-    return render(request, "partials/runes_workspace.html", "runes", runes=runes, rarities=rarities, categories=RUNE_CATEGORIES, **values)
+    return render(
+        request,
+        "partials/runes_workspace.html",
+        "runes",
+        runes=runes,
+        rarities=rarities,
+        categories=RUNE_CATEGORIES,
+        summary=rune_summary(db, runes),
+        **values,
+    )
+
+
+def rune_summary(db: Session, runes: list[AccountRune]) -> dict:
+    category_counts = {
+        category: sum(rune.rune_definition.category == category for rune in runes)
+        for category in RUNE_CATEGORIES
+    }
+    rarity_counts = {
+        rarity: sum(rune.rarity == rarity for rune in runes)
+        for rarity in sorted({rune.rarity for rune in runes})
+    }
+    return {
+        "owned": len(runes),
+        "catalog": db.scalar(select(func.count(RuneDefinition.id))) or 0,
+        "category_counts": category_counts,
+        "rarity_counts": rarity_counts,
+        "equipped": sum(rune.equipped for rune in runes),
+        "enhanced": sum(rune.enhancement_level > 0 for rune in runes),
+    }
 
 
 def equipment_workspace(request: Request, db: Session, **values):
@@ -230,14 +264,31 @@ def hero_delete(hero_id: int, request: Request, db: Session = Depends(get_db)):
 
 @app.get("/runes", response_class=HTMLResponse)
 def runes_page(request: Request, db: Session = Depends(get_db)):
-    runes = db.scalars(select(AccountRune).options(joinedload(AccountRune.rune_definition)).join(AccountRune.rune_definition).order_by(RuneDefinition.category, RuneDefinition.canonical_name, AccountRune.rarity)).all()
+    runes = db.scalars(
+        select(AccountRune)
+        .options(joinedload(AccountRune.rune_definition).joinedload(RuneDefinition.tiers))
+        .join(AccountRune.rune_definition)
+        .order_by(RuneDefinition.category, RuneDefinition.canonical_name, AccountRune.rarity)
+    ).unique().all()
     rarities = db.scalars(select(AccountRune.rarity).distinct().order_by(AccountRune.rarity)).all()
-    return render(request, "runes.html", "runes", runes=runes, rarities=rarities, categories=RUNE_CATEGORIES)
+    return render(
+        request,
+        "runes.html",
+        "runes",
+        runes=runes,
+        rarities=rarities,
+        categories=RUNE_CATEGORIES,
+        summary=rune_summary(db, runes),
+    )
 
 
 @app.get("/runes/list", response_class=HTMLResponse)
 def rune_list(request: Request, category: str = "", q: str = "", rarity: str = "", equipped: str = "", verified: str = "", sort: str = "category", db: Session = Depends(get_db)):
-    statement = select(AccountRune).options(joinedload(AccountRune.rune_definition)).join(AccountRune.rune_definition)
+    statement = (
+        select(AccountRune)
+        .options(joinedload(AccountRune.rune_definition).joinedload(RuneDefinition.tiers))
+        .join(AccountRune.rune_definition)
+    )
     if category in RUNE_CATEGORIES:
         statement = statement.where(RuneDefinition.category == category)
     if q.strip():
@@ -251,8 +302,21 @@ def rune_list(request: Request, category: str = "", q: str = "", rarity: str = "
     elif verified == "no":
         statement = statement.where(AccountRune.verified.is_(False))
     order = {"category": (RuneDefinition.category, RuneDefinition.canonical_name), "rarity": (AccountRune.rarity, RuneDefinition.canonical_name), "enhancement": (AccountRune.enhancement_level.desc(), RuneDefinition.canonical_name), "name": (RuneDefinition.canonical_name,)}.get(sort, (RuneDefinition.category, RuneDefinition.canonical_name))
-    items = db.scalars(statement.order_by(*order)).all()
+    items = db.scalars(statement.order_by(*order)).unique().all()
     return render(request, "partials/rune_results.html", "runes", runes=items)
+
+
+@app.post("/runes/export-build-context", response_class=HTMLResponse)
+def export_build_context_ui(request: Request, db: Session = Depends(get_db)):
+    same_origin_write(request)
+    changed = write_build_context(db, DEFAULT_BUILD_CONTEXT_PATH)
+    return render(
+        request,
+        "partials/build_context_status.html",
+        "runes",
+        changed=changed,
+        output_path="shared/build_context.json",
+    )
 
 
 @app.get("/runes/{rune_id}/edit", response_class=HTMLResponse)

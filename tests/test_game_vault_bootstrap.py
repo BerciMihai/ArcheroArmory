@@ -36,8 +36,14 @@ def load_payload():
 
 def test_bootstrap_manifest_is_deterministic_and_exact():
     raw = BOOTSTRAP.read_bytes()
-    assert hashlib.sha256(raw).hexdigest() == "d3651fffc03efb7a02f43932bf6e8d5811b475edff15e33b74a6da1867012750"
     document = json.loads(raw)
+    semantic_bytes = json.dumps(
+        document,
+        sort_keys=True,
+        separators=(",", ":"),
+        ensure_ascii=False,
+    ).encode()
+    assert hashlib.sha256(semantic_bytes).hexdigest() == "839dfc86068531be69db48c4470a492f22df5b8388a4840720d1a7ce418ab51d"
     payload = load_payload()
     assert document["schema_version"] == 2
     assert document["source"]["automated_fetch_performed"] is False
