@@ -6777,9 +6777,11 @@
   ],
   "owned_rune_progression": [
     {
+      "available_enchantment_references": [],
       "build_usage_count": 1,
       "canonical_name": "Arrow of Echoes",
       "category": "Etched",
+      "confirmed_active_enchantments": [],
       "current_base_stats": [
         {
           "display_name": "ATK PWR",
@@ -6816,6 +6818,7 @@
         "stage_key": "legendary",
         "verification_status": "single_source"
       },
+      "enchantment_inventory_status": "unknown",
       "equipped": true,
       "equipped_slot": "1",
       "icon_availability": "available_local",
@@ -6853,6 +6856,7 @@
         }
       ],
       "slug": "arrow-of-echoes",
+      "unverified_active_enchantments": [],
       "upgrade_requirements": {
         "gold_cost": null,
         "next_stage_key": "legendary-plus-1",
@@ -6864,9 +6868,18 @@
       }
     },
     {
+      "available_enchantment_references": [
+        "enchantment:Ability:2:Epic",
+        "enchantment:Ability:2:Fine",
+        "enchantment:Ability:2:Legendary",
+        "enchantment:Ability:2:Mythic",
+        "enchantment:Ability:2:Normal",
+        "enchantment:Ability:2:Rare"
+      ],
       "build_usage_count": 1,
       "canonical_name": "Arrow Rain",
       "category": "Ability",
+      "confirmed_active_enchantments": [],
       "current_base_stats": [
         {
           "display_name": "MAX HP",
@@ -6903,6 +6916,7 @@
         "stage_key": "legendary",
         "verification_status": "single_source"
       },
+      "enchantment_inventory_status": "unknown",
       "equipped": true,
       "equipped_slot": "2",
       "icon_availability": "available_local",
@@ -6923,6 +6937,7 @@
         }
       ],
       "slug": "arrow-rain",
+      "unverified_active_enchantments": [],
       "upgrade_requirements": {
         "gold_cost": null,
         "next_stage_key": "legendary-plus-1",
@@ -6934,9 +6949,18 @@
       }
     },
     {
+      "available_enchantment_references": [
+        "enchantment:Ability:6:Epic",
+        "enchantment:Ability:6:Fine",
+        "enchantment:Ability:6:Legendary",
+        "enchantment:Ability:6:Mythic",
+        "enchantment:Ability:6:Normal",
+        "enchantment:Ability:6:Rare"
+      ],
       "build_usage_count": 0,
       "canonical_name": "Circle",
       "category": "Ability",
+      "confirmed_active_enchantments": [],
       "current_base_stats": [
         {
           "display_name": "MAX HP",
@@ -6973,6 +6997,7 @@
         "stage_key": "legendary",
         "verification_status": "single_source"
       },
+      "enchantment_inventory_status": "unknown",
       "equipped": false,
       "equipped_slot": null,
       "icon_availability": "available_local",
@@ -6993,6 +7018,7 @@
         }
       ],
       "slug": "circle",
+      "unverified_active_enchantments": [],
       "upgrade_requirements": {
         "gold_cost": null,
         "next_stage_key": "legendary-plus-1",
@@ -7004,9 +7030,18 @@
       }
     },
     {
+      "available_enchantment_references": [
+        "enchantment:Blessing:5:Epic",
+        "enchantment:Blessing:5:Fine",
+        "enchantment:Blessing:5:Legendary",
+        "enchantment:Blessing:5:Mythic",
+        "enchantment:Blessing:5:Normal",
+        "enchantment:Blessing:5:Rare"
+      ],
       "build_usage_count": 0,
       "canonical_name": "Devil Pact",
       "category": "Blessing",
+      "confirmed_active_enchantments": [],
       "current_base_stats": [
         {
           "display_name": "ATK PWR",
@@ -7043,6 +7078,7 @@
         "stage_key": "legendary",
         "verification_status": "single_source"
       },
+      "enchantment_inventory_status": "unknown",
       "equipped": false,
       "equipped_slot": null,
       "icon_availability": "available_local",
@@ -7063,6 +7099,7 @@
         }
       ],
       "slug": "devil-pact",
+      "unverified_active_enchantments": [],
       "upgrade_requirements": {
         "gold_cost": null,
         "next_stage_key": "legendary-plus-1",
@@ -7074,9 +7111,18 @@
       }
     },
     {
+      "available_enchantment_references": [
+        "enchantment:Enhancement:11:Epic",
+        "enchantment:Enhancement:11:Fine",
+        "enchantment:Enhancement:11:Legendary",
+        "enchantment:Enhancement:11:Mythic",
+        "enchantment:Enhancement:11:Normal",
+        "enchantment:Enhancement:11:Rare"
+      ],
       "build_usage_count": 0,
       "canonical_name": "Dragonflight Sword",
       "category": "Enhancement",
+      "confirmed_active_enchantments": [],
       "current_base_stats": [
         {
           "display_name": "ATK PWR",
@@ -7113,6 +7159,7 @@
         "stage_key": "legendary",
         "verification_status": "single_source"
       },
+      "enchantment_inventory_status": "unknown",
       "equipped": false,
       "equipped_slot": null,
       "icon_availability": "available_local",
@@ -7133,6 +7180,7 @@
         }
       ],
       "slug": "dragonflight-sword",
+      "unverified_active_enchantments": [],
       "upgrade_requirements": {
         "gold_cost": null,
         "next_stage_key": "legendary-plus-1",
@@ -7144,9 +7192,18 @@
       }
     },
     {
+      "available_enchantment_references": [
+        "enchantment:Ability:14:Epic",
+        "enchantment:Ability:14:Fine",
+        "enchantment:Ability:14:Legendary",
+        "enchantment:Ability:14:Mythic",
+        "enchantment:Ability:14:Normal",
+        "enchantment:Ability:14:Rare"
+      ],
       "build_usage_count": 0,
       "canonical_name": "Equinox Bloom",
       "category": "Ability",
+      "confirmed_active_enchantments": [],
       "current_base_stats": [
         {
           "display_name": "MAX HP",
@@ -7183,6 +7240,7 @@
         "stage_key": "legendary",
         "verification_status": "single_source"
       },
+      "enchantment_inventory_status": "unknown",
       "equipped": false,
       "equipped_slot": null,
       "icon_availability": "available_local",
@@ -7203,6 +7261,7 @@
         }
       ],
       "slug": "equinox-bloom",
+      "unverified_active_enchantments": [],
       "upgrade_requirements": {
         "gold_cost": null,
         "next_stage_key": "legendary-plus-1",
@@ -7214,9 +7273,18 @@
       }
     },
     {
+      "available_enchantment_references": [
+        "enchantment:Enhancement:3:Epic",
+        "enchantment:Enhancement:3:Fine",
+        "enchantment:Enhancement:3:Legendary",
+        "enchantment:Enhancement:3:Mythic",
+        "enchantment:Enhancement:3:Normal",
+        "enchantment:Enhancement:3:Rare"
+      ],
       "build_usage_count": 0,
       "canonical_name": "Flamenox Seal",
       "category": "Enhancement",
+      "confirmed_active_enchantments": [],
       "current_base_stats": [
         {
           "display_name": "ATK PWR",
@@ -7253,6 +7321,7 @@
         "stage_key": "legendary",
         "verification_status": "single_source"
       },
+      "enchantment_inventory_status": "unknown",
       "equipped": false,
       "equipped_slot": null,
       "icon_availability": "available_local",
@@ -7273,6 +7342,7 @@
         }
       ],
       "slug": "flamenox-seal",
+      "unverified_active_enchantments": [],
       "upgrade_requirements": {
         "gold_cost": null,
         "next_stage_key": "legendary-plus-1",
@@ -7284,9 +7354,18 @@
       }
     },
     {
+      "available_enchantment_references": [
+        "enchantment:Ability:3:Epic",
+        "enchantment:Ability:3:Fine",
+        "enchantment:Ability:3:Legendary",
+        "enchantment:Ability:3:Mythic",
+        "enchantment:Ability:3:Normal",
+        "enchantment:Ability:3:Rare"
+      ],
       "build_usage_count": 0,
       "canonical_name": "Flamenox Touch",
       "category": "Ability",
+      "confirmed_active_enchantments": [],
       "current_base_stats": [
         {
           "display_name": "MAX HP",
@@ -7323,6 +7402,7 @@
         "stage_key": "legendary",
         "verification_status": "single_source"
       },
+      "enchantment_inventory_status": "unknown",
       "equipped": false,
       "equipped_slot": null,
       "icon_availability": "available_local",
@@ -7343,6 +7423,7 @@
         }
       ],
       "slug": "flamenox-touch",
+      "unverified_active_enchantments": [],
       "upgrade_requirements": {
         "gold_cost": null,
         "next_stage_key": "legendary-plus-1",
@@ -7354,9 +7435,18 @@
       }
     },
     {
+      "available_enchantment_references": [
+        "enchantment:Enhancement:4:Epic",
+        "enchantment:Enhancement:4:Fine",
+        "enchantment:Enhancement:4:Legendary",
+        "enchantment:Enhancement:4:Mythic",
+        "enchantment:Enhancement:4:Normal",
+        "enchantment:Enhancement:4:Rare"
+      ],
       "build_usage_count": 1,
       "canonical_name": "Frostshock Seal",
       "category": "Enhancement",
+      "confirmed_active_enchantments": [],
       "current_base_stats": [
         {
           "display_name": "ATK PWR",
@@ -7393,6 +7483,7 @@
         "stage_key": "legendary",
         "verification_status": "single_source"
       },
+      "enchantment_inventory_status": "unknown",
       "equipped": true,
       "equipped_slot": "4",
       "icon_availability": "available_local",
@@ -7413,6 +7504,7 @@
         }
       ],
       "slug": "frostshock-seal",
+      "unverified_active_enchantments": [],
       "upgrade_requirements": {
         "gold_cost": null,
         "next_stage_key": "legendary-plus-1",
@@ -7424,9 +7516,18 @@
       }
     },
     {
+      "available_enchantment_references": [
+        "enchantment:Ability:4:Epic",
+        "enchantment:Ability:4:Fine",
+        "enchantment:Ability:4:Legendary",
+        "enchantment:Ability:4:Mythic",
+        "enchantment:Ability:4:Normal",
+        "enchantment:Ability:4:Rare"
+      ],
       "build_usage_count": 1,
       "canonical_name": "Frostshock Touch",
       "category": "Ability",
+      "confirmed_active_enchantments": [],
       "current_base_stats": [
         {
           "display_name": "MAX HP",
@@ -7463,6 +7564,7 @@
         "stage_key": "legendary",
         "verification_status": "single_source"
       },
+      "enchantment_inventory_status": "unknown",
       "equipped": true,
       "equipped_slot": "3",
       "icon_availability": "available_local",
@@ -7483,6 +7585,7 @@
         }
       ],
       "slug": "frostshock-touch",
+      "unverified_active_enchantments": [],
       "upgrade_requirements": {
         "gold_cost": null,
         "next_stage_key": "legendary-plus-1",
@@ -7494,9 +7597,18 @@
       }
     },
     {
+      "available_enchantment_references": [
+        "enchantment:Enhancement:7:Epic",
+        "enchantment:Enhancement:7:Fine",
+        "enchantment:Enhancement:7:Legendary",
+        "enchantment:Enhancement:7:Mythic",
+        "enchantment:Enhancement:7:Normal",
+        "enchantment:Enhancement:7:Rare"
+      ],
       "build_usage_count": 1,
       "canonical_name": "Giant Meteor",
       "category": "Enhancement",
+      "confirmed_active_enchantments": [],
       "current_base_stats": [
         {
           "display_name": "ATK PWR",
@@ -7533,6 +7645,7 @@
         "stage_key": "legendary",
         "verification_status": "single_source"
       },
+      "enchantment_inventory_status": "unknown",
       "equipped": true,
       "equipped_slot": "3",
       "icon_availability": "available_local",
@@ -7553,6 +7666,7 @@
         }
       ],
       "slug": "giant-meteor",
+      "unverified_active_enchantments": [],
       "upgrade_requirements": {
         "gold_cost": null,
         "next_stage_key": "legendary-plus-1",
@@ -7564,9 +7678,18 @@
       }
     },
     {
+      "available_enchantment_references": [
+        "enchantment:Blessing:4:Epic",
+        "enchantment:Blessing:4:Fine",
+        "enchantment:Blessing:4:Legendary",
+        "enchantment:Blessing:4:Mythic",
+        "enchantment:Blessing:4:Normal",
+        "enchantment:Blessing:4:Rare"
+      ],
       "build_usage_count": 1,
       "canonical_name": "Guardian",
       "category": "Blessing",
+      "confirmed_active_enchantments": [],
       "current_base_stats": [
         {
           "display_name": "ATK PWR",
@@ -7603,6 +7726,7 @@
         "stage_key": "legendary",
         "verification_status": "single_source"
       },
+      "enchantment_inventory_status": "unknown",
       "equipped": true,
       "equipped_slot": "1",
       "icon_availability": "available_local",
@@ -7623,6 +7747,7 @@
         }
       ],
       "slug": "guardian",
+      "unverified_active_enchantments": [],
       "upgrade_requirements": {
         "gold_cost": null,
         "next_stage_key": "legendary-plus-1",
@@ -7634,9 +7759,18 @@
       }
     },
     {
+      "available_enchantment_references": [
+        "enchantment:Ability:9:Epic",
+        "enchantment:Ability:9:Fine",
+        "enchantment:Ability:9:Legendary",
+        "enchantment:Ability:9:Mythic",
+        "enchantment:Ability:9:Normal",
+        "enchantment:Ability:9:Rare"
+      ],
       "build_usage_count": 0,
       "canonical_name": "Healing Sprite",
       "category": "Ability",
+      "confirmed_active_enchantments": [],
       "current_base_stats": [
         {
           "display_name": "MAX HP",
@@ -7673,6 +7807,7 @@
         "stage_key": "legendary",
         "verification_status": "single_source"
       },
+      "enchantment_inventory_status": "unknown",
       "equipped": false,
       "equipped_slot": null,
       "icon_availability": "available_local",
@@ -7693,6 +7828,7 @@
         }
       ],
       "slug": "healing-sprite",
+      "unverified_active_enchantments": [],
       "upgrade_requirements": {
         "gold_cost": null,
         "next_stage_key": "legendary-plus-1",
@@ -7704,9 +7840,18 @@
       }
     },
     {
+      "available_enchantment_references": [
+        "enchantment:Blessing:3:Epic",
+        "enchantment:Blessing:3:Fine",
+        "enchantment:Blessing:3:Legendary",
+        "enchantment:Blessing:3:Mythic",
+        "enchantment:Blessing:3:Normal",
+        "enchantment:Blessing:3:Rare"
+      ],
       "build_usage_count": 0,
       "canonical_name": "Intelligence",
       "category": "Blessing",
+      "confirmed_active_enchantments": [],
       "current_base_stats": [
         {
           "display_name": "ATK PWR",
@@ -7743,6 +7888,7 @@
         "stage_key": "legendary",
         "verification_status": "single_source"
       },
+      "enchantment_inventory_status": "unknown",
       "equipped": false,
       "equipped_slot": null,
       "icon_availability": "available_local",
@@ -7763,6 +7909,7 @@
         }
       ],
       "slug": "intelligence",
+      "unverified_active_enchantments": [],
       "upgrade_requirements": {
         "gold_cost": null,
         "next_stage_key": "legendary-plus-1",
@@ -7774,9 +7921,18 @@
       }
     },
     {
+      "available_enchantment_references": [
+        "enchantment:Blessing:8:Epic",
+        "enchantment:Blessing:8:Fine",
+        "enchantment:Blessing:8:Legendary",
+        "enchantment:Blessing:8:Mythic",
+        "enchantment:Blessing:8:Normal",
+        "enchantment:Blessing:8:Rare"
+      ],
       "build_usage_count": 0,
       "canonical_name": "Lucky Shadow",
       "category": "Blessing",
+      "confirmed_active_enchantments": [],
       "current_base_stats": [
         {
           "display_name": "ATK PWR",
@@ -7813,6 +7969,7 @@
         "stage_key": "epic-plus-2",
         "verification_status": "single_source"
       },
+      "enchantment_inventory_status": "unknown",
       "equipped": false,
       "equipped_slot": null,
       "icon_availability": "available_local",
@@ -7850,6 +8007,7 @@
         }
       ],
       "slug": "lucky-shadow",
+      "unverified_active_enchantments": [],
       "upgrade_requirements": {
         "gold_cost": null,
         "next_stage_key": "legendary",
@@ -7861,9 +8019,18 @@
       }
     },
     {
+      "available_enchantment_references": [
+        "enchantment:Ability:10:Epic",
+        "enchantment:Ability:10:Fine",
+        "enchantment:Ability:10:Legendary",
+        "enchantment:Ability:10:Mythic",
+        "enchantment:Ability:10:Normal",
+        "enchantment:Ability:10:Rare"
+      ],
       "build_usage_count": 0,
       "canonical_name": "Melee Sprite",
       "category": "Ability",
+      "confirmed_active_enchantments": [],
       "current_base_stats": [
         {
           "display_name": "MAX HP",
@@ -7900,6 +8067,7 @@
         "stage_key": "legendary",
         "verification_status": "single_source"
       },
+      "enchantment_inventory_status": "unknown",
       "equipped": false,
       "equipped_slot": null,
       "icon_availability": "available_local",
@@ -7920,6 +8088,7 @@
         }
       ],
       "slug": "melee-sprite",
+      "unverified_active_enchantments": [],
       "upgrade_requirements": {
         "gold_cost": null,
         "next_stage_key": "legendary-plus-1",
@@ -7931,9 +8100,18 @@
       }
     },
     {
+      "available_enchantment_references": [
+        "enchantment:Ability:13:Epic",
+        "enchantment:Ability:13:Fine",
+        "enchantment:Ability:13:Legendary",
+        "enchantment:Ability:13:Mythic",
+        "enchantment:Ability:13:Normal",
+        "enchantment:Ability:13:Rare"
+      ],
       "build_usage_count": 0,
       "canonical_name": "Plant Summon",
       "category": "Ability",
+      "confirmed_active_enchantments": [],
       "current_base_stats": [
         {
           "display_name": "MAX HP",
@@ -7970,6 +8148,7 @@
         "stage_key": "legendary",
         "verification_status": "single_source"
       },
+      "enchantment_inventory_status": "unknown",
       "equipped": false,
       "equipped_slot": null,
       "icon_availability": "available_local",
@@ -7990,6 +8169,7 @@
         }
       ],
       "slug": "plant-summon",
+      "unverified_active_enchantments": [],
       "upgrade_requirements": {
         "gold_cost": null,
         "next_stage_key": "legendary-plus-1",
@@ -8001,9 +8181,18 @@
       }
     },
     {
+      "available_enchantment_references": [
+        "enchantment:Enhancement:8:Epic",
+        "enchantment:Enhancement:8:Fine",
+        "enchantment:Enhancement:8:Legendary",
+        "enchantment:Enhancement:8:Mythic",
+        "enchantment:Enhancement:8:Normal",
+        "enchantment:Enhancement:8:Rare"
+      ],
       "build_usage_count": 0,
       "canonical_name": "Potion Magnet",
       "category": "Enhancement",
+      "confirmed_active_enchantments": [],
       "current_base_stats": [
         {
           "display_name": "ATK PWR",
@@ -8040,6 +8229,7 @@
         "stage_key": "legendary",
         "verification_status": "single_source"
       },
+      "enchantment_inventory_status": "unknown",
       "equipped": false,
       "equipped_slot": null,
       "icon_availability": "available_local",
@@ -8060,6 +8250,7 @@
         }
       ],
       "slug": "potion-magnet",
+      "unverified_active_enchantments": [],
       "upgrade_requirements": {
         "gold_cost": null,
         "next_stage_key": "legendary-plus-1",
@@ -8071,9 +8262,11 @@
       }
     },
     {
+      "available_enchantment_references": [],
       "build_usage_count": 1,
       "canonical_name": "Pulsing Orb",
       "category": "Etched",
+      "confirmed_active_enchantments": [],
       "current_base_stats": [
         {
           "display_name": "ATK PWR",
@@ -8093,6 +8286,7 @@
         "stage_key": "epic-plus-2",
         "verification_status": "single_source"
       },
+      "enchantment_inventory_status": "unknown",
       "equipped": true,
       "equipped_slot": "2",
       "icon_availability": "available_local",
@@ -8130,6 +8324,7 @@
         }
       ],
       "slug": "pulsing-orb",
+      "unverified_active_enchantments": [],
       "upgrade_requirements": {
         "gold_cost": null,
         "next_stage_key": "legendary",
@@ -8141,9 +8336,18 @@
       }
     },
     {
+      "available_enchantment_references": [
+        "enchantment:Blessing:6:Epic",
+        "enchantment:Blessing:6:Fine",
+        "enchantment:Blessing:6:Legendary",
+        "enchantment:Blessing:6:Mythic",
+        "enchantment:Blessing:6:Normal",
+        "enchantment:Blessing:6:Rare"
+      ],
       "build_usage_count": 0,
       "canonical_name": "Rabbit's Foot",
       "category": "Blessing",
+      "confirmed_active_enchantments": [],
       "current_base_stats": [
         {
           "display_name": "ATK PWR",
@@ -8180,6 +8384,7 @@
         "stage_key": "epic-plus-2",
         "verification_status": "single_source"
       },
+      "enchantment_inventory_status": "unknown",
       "equipped": false,
       "equipped_slot": null,
       "icon_availability": "available_local",
@@ -8217,6 +8422,7 @@
         }
       ],
       "slug": "rabbits-foot",
+      "unverified_active_enchantments": [],
       "upgrade_requirements": {
         "gold_cost": null,
         "next_stage_key": "legendary",
@@ -8228,9 +8434,18 @@
       }
     },
     {
+      "available_enchantment_references": [
+        "enchantment:Blessing:7:Epic",
+        "enchantment:Blessing:7:Fine",
+        "enchantment:Blessing:7:Legendary",
+        "enchantment:Blessing:7:Mythic",
+        "enchantment:Blessing:7:Normal",
+        "enchantment:Blessing:7:Rare"
+      ],
       "build_usage_count": 0,
       "canonical_name": "Resilience",
       "category": "Blessing",
+      "confirmed_active_enchantments": [],
       "current_base_stats": [
         {
           "display_name": "ATK PWR",
@@ -8267,6 +8482,7 @@
         "stage_key": "epic-plus-2",
         "verification_status": "single_source"
       },
+      "enchantment_inventory_status": "unknown",
       "equipped": false,
       "equipped_slot": null,
       "icon_availability": "available_local",
@@ -8304,6 +8520,7 @@
         }
       ],
       "slug": "resilience",
+      "unverified_active_enchantments": [],
       "upgrade_requirements": {
         "gold_cost": null,
         "next_stage_key": "legendary",
@@ -8315,9 +8532,18 @@
       }
     },
     {
+      "available_enchantment_references": [
+        "enchantment:Blessing:2:Epic",
+        "enchantment:Blessing:2:Fine",
+        "enchantment:Blessing:2:Legendary",
+        "enchantment:Blessing:2:Mythic",
+        "enchantment:Blessing:2:Normal",
+        "enchantment:Blessing:2:Rare"
+      ],
       "build_usage_count": 1,
       "canonical_name": "Revive",
       "category": "Blessing",
+      "confirmed_active_enchantments": [],
       "current_base_stats": [
         {
           "display_name": "ATK PWR",
@@ -8354,6 +8580,7 @@
         "stage_key": "epic-plus-2",
         "verification_status": "single_source"
       },
+      "enchantment_inventory_status": "unknown",
       "equipped": true,
       "equipped_slot": "2",
       "icon_availability": "available_local",
@@ -8391,6 +8618,7 @@
         }
       ],
       "slug": "revive",
+      "unverified_active_enchantments": [],
       "upgrade_requirements": {
         "gold_cost": null,
         "next_stage_key": "legendary",
@@ -8402,9 +8630,18 @@
       }
     },
     {
+      "available_enchantment_references": [
+        "enchantment:Enhancement:12:Epic",
+        "enchantment:Enhancement:12:Fine",
+        "enchantment:Enhancement:12:Legendary",
+        "enchantment:Enhancement:12:Mythic",
+        "enchantment:Enhancement:12:Normal",
+        "enchantment:Enhancement:12:Rare"
+      ],
       "build_usage_count": 0,
       "canonical_name": "Ricochet Strike",
       "category": "Enhancement",
+      "confirmed_active_enchantments": [],
       "current_base_stats": [
         {
           "display_name": "ATK PWR",
@@ -8441,6 +8678,7 @@
         "stage_key": "legendary",
         "verification_status": "single_source"
       },
+      "enchantment_inventory_status": "unknown",
       "equipped": false,
       "equipped_slot": null,
       "icon_availability": "available_local",
@@ -8461,6 +8699,7 @@
         }
       ],
       "slug": "ricochet-strike",
+      "unverified_active_enchantments": [],
       "upgrade_requirements": {
         "gold_cost": null,
         "next_stage_key": "legendary-plus-1",
@@ -8472,9 +8711,18 @@
       }
     },
     {
+      "available_enchantment_references": [
+        "enchantment:Ability:5:Epic",
+        "enchantment:Ability:5:Fine",
+        "enchantment:Ability:5:Legendary",
+        "enchantment:Ability:5:Mythic",
+        "enchantment:Ability:5:Normal",
+        "enchantment:Ability:5:Rare"
+      ],
       "build_usage_count": 1,
       "canonical_name": "Ring of Agony",
       "category": "Ability",
+      "confirmed_active_enchantments": [],
       "current_base_stats": [
         {
           "display_name": "MAX HP",
@@ -8511,6 +8759,7 @@
         "stage_key": "legendary",
         "verification_status": "single_source"
       },
+      "enchantment_inventory_status": "unknown",
       "equipped": true,
       "equipped_slot": "4",
       "icon_availability": "available_local",
@@ -8531,6 +8780,7 @@
         }
       ],
       "slug": "ring-of-agony",
+      "unverified_active_enchantments": [],
       "upgrade_requirements": {
         "gold_cost": null,
         "next_stage_key": "legendary-plus-1",
@@ -8542,9 +8792,18 @@
       }
     },
     {
+      "available_enchantment_references": [
+        "enchantment:Enhancement:13:Epic",
+        "enchantment:Enhancement:13:Fine",
+        "enchantment:Enhancement:13:Legendary",
+        "enchantment:Enhancement:13:Mythic",
+        "enchantment:Enhancement:13:Normal",
+        "enchantment:Enhancement:13:Rare"
+      ],
       "build_usage_count": 0,
       "canonical_name": "Rootguard",
       "category": "Enhancement",
+      "confirmed_active_enchantments": [],
       "current_base_stats": [
         {
           "display_name": "ATK PWR",
@@ -8564,6 +8823,7 @@
         "stage_key": "legendary-plus-1",
         "verification_status": "single_source"
       },
+      "enchantment_inventory_status": "unknown",
       "equipped": false,
       "equipped_slot": null,
       "icon_availability": "available_local",
@@ -8584,6 +8844,7 @@
         }
       ],
       "slug": "rootguard",
+      "unverified_active_enchantments": [],
       "upgrade_requirements": {
         "gold_cost": null,
         "next_stage_key": "legendary-plus-2",
@@ -8595,9 +8856,18 @@
       }
     },
     {
+      "available_enchantment_references": [
+        "enchantment:Enhancement:6:Epic",
+        "enchantment:Enhancement:6:Fine",
+        "enchantment:Enhancement:6:Legendary",
+        "enchantment:Enhancement:6:Mythic",
+        "enchantment:Enhancement:6:Normal",
+        "enchantment:Enhancement:6:Rare"
+      ],
       "build_usage_count": 0,
       "canonical_name": "Sawblade Circle",
       "category": "Enhancement",
+      "confirmed_active_enchantments": [],
       "current_base_stats": [
         {
           "display_name": "ATK PWR",
@@ -8634,6 +8904,7 @@
         "stage_key": "legendary",
         "verification_status": "single_source"
       },
+      "enchantment_inventory_status": "unknown",
       "equipped": false,
       "equipped_slot": null,
       "icon_availability": "available_local",
@@ -8654,6 +8925,7 @@
         }
       ],
       "slug": "sawblade-circle",
+      "unverified_active_enchantments": [],
       "upgrade_requirements": {
         "gold_cost": null,
         "next_stage_key": "legendary-plus-1",
@@ -8665,9 +8937,18 @@
       }
     },
     {
+      "available_enchantment_references": [
+        "enchantment:Enhancement:2:Epic",
+        "enchantment:Enhancement:2:Fine",
+        "enchantment:Enhancement:2:Legendary",
+        "enchantment:Enhancement:2:Mythic",
+        "enchantment:Enhancement:2:Normal",
+        "enchantment:Enhancement:2:Rare"
+      ],
       "build_usage_count": 1,
       "canonical_name": "Sharp Arrow",
       "category": "Enhancement",
+      "confirmed_active_enchantments": [],
       "current_base_stats": [
         {
           "display_name": "ATK PWR",
@@ -8704,6 +8985,7 @@
         "stage_key": "legendary",
         "verification_status": "single_source"
       },
+      "enchantment_inventory_status": "unknown",
       "equipped": true,
       "equipped_slot": "2",
       "icon_availability": "available_local",
@@ -8724,6 +9006,7 @@
         }
       ],
       "slug": "sharp-arrow",
+      "unverified_active_enchantments": [],
       "upgrade_requirements": {
         "gold_cost": null,
         "next_stage_key": "legendary-plus-1",
@@ -8735,9 +9018,18 @@
       }
     },
     {
+      "available_enchantment_references": [
+        "enchantment:Enhancement:5:Epic",
+        "enchantment:Enhancement:5:Fine",
+        "enchantment:Enhancement:5:Legendary",
+        "enchantment:Enhancement:5:Mythic",
+        "enchantment:Enhancement:5:Normal",
+        "enchantment:Enhancement:5:Rare"
+      ],
       "build_usage_count": 1,
       "canonical_name": "Spin SPD Up",
       "category": "Enhancement",
+      "confirmed_active_enchantments": [],
       "current_base_stats": [
         {
           "display_name": "ATK PWR",
@@ -8774,6 +9066,7 @@
         "stage_key": "legendary",
         "verification_status": "single_source"
       },
+      "enchantment_inventory_status": "unknown",
       "equipped": true,
       "equipped_slot": "1",
       "icon_availability": "available_local",
@@ -8794,6 +9087,7 @@
         }
       ],
       "slug": "spin-spd-up",
+      "unverified_active_enchantments": [],
       "upgrade_requirements": {
         "gold_cost": null,
         "next_stage_key": "legendary-plus-1",
@@ -8805,9 +9099,11 @@
       }
     },
     {
+      "available_enchantment_references": [],
       "build_usage_count": 0,
       "canonical_name": "Sprite Assist",
       "category": "Etched",
+      "confirmed_active_enchantments": [],
       "current_base_stats": [
         {
           "display_name": "ATK PWR",
@@ -8844,6 +9140,7 @@
         "stage_key": "rare",
         "verification_status": "single_source"
       },
+      "enchantment_inventory_status": "unknown",
       "equipped": false,
       "equipped_slot": null,
       "icon_availability": "available_local",
@@ -8881,6 +9178,7 @@
         }
       ],
       "slug": "sprite-assist",
+      "unverified_active_enchantments": [],
       "upgrade_requirements": {
         "gold_cost": null,
         "next_stage_key": "epic",
@@ -8892,9 +9190,18 @@
       }
     },
     {
+      "available_enchantment_references": [
+        "enchantment:Enhancement:10:Epic",
+        "enchantment:Enhancement:10:Fine",
+        "enchantment:Enhancement:10:Legendary",
+        "enchantment:Enhancement:10:Mythic",
+        "enchantment:Enhancement:10:Normal",
+        "enchantment:Enhancement:10:Rare"
+      ],
       "build_usage_count": 0,
       "canonical_name": "Sprite Link",
       "category": "Enhancement",
+      "confirmed_active_enchantments": [],
       "current_base_stats": [
         {
           "display_name": "ATK PWR",
@@ -8931,6 +9238,7 @@
         "stage_key": "legendary",
         "verification_status": "single_source"
       },
+      "enchantment_inventory_status": "unknown",
       "equipped": false,
       "equipped_slot": null,
       "icon_availability": "available_local",
@@ -8951,6 +9259,7 @@
         }
       ],
       "slug": "sprite-link",
+      "unverified_active_enchantments": [],
       "upgrade_requirements": {
         "gold_cost": null,
         "next_stage_key": "legendary-plus-1",
@@ -8962,9 +9271,18 @@
       }
     },
     {
+      "available_enchantment_references": [
+        "enchantment:Enhancement:9:Epic",
+        "enchantment:Enhancement:9:Fine",
+        "enchantment:Enhancement:9:Legendary",
+        "enchantment:Enhancement:9:Mythic",
+        "enchantment:Enhancement:9:Normal",
+        "enchantment:Enhancement:9:Rare"
+      ],
       "build_usage_count": 0,
       "canonical_name": "Sprite Multishot",
       "category": "Enhancement",
+      "confirmed_active_enchantments": [],
       "current_base_stats": [
         {
           "display_name": "ATK PWR",
@@ -9001,6 +9319,7 @@
         "stage_key": "legendary",
         "verification_status": "single_source"
       },
+      "enchantment_inventory_status": "unknown",
       "equipped": false,
       "equipped_slot": null,
       "icon_availability": "available_local",
@@ -9021,6 +9340,7 @@
         }
       ],
       "slug": "sprite-multishot",
+      "unverified_active_enchantments": [],
       "upgrade_requirements": {
         "gold_cost": null,
         "next_stage_key": "legendary-plus-1",
@@ -9032,9 +9352,11 @@
       }
     },
     {
+      "available_enchantment_references": [],
       "build_usage_count": 0,
       "canonical_name": "Sprite's Awe",
       "category": "Etched",
+      "confirmed_active_enchantments": [],
       "current_base_stats": [
         {
           "display_name": "ATK PWR",
@@ -9071,6 +9393,7 @@
         "stage_key": "rare",
         "verification_status": "single_source"
       },
+      "enchantment_inventory_status": "unknown",
       "equipped": false,
       "equipped_slot": null,
       "icon_availability": "available_local",
@@ -9108,6 +9431,7 @@
         }
       ],
       "slug": "sprites-awe",
+      "unverified_active_enchantments": [],
       "upgrade_requirements": {
         "gold_cost": null,
         "next_stage_key": "epic",
@@ -9119,9 +9443,18 @@
       }
     },
     {
+      "available_enchantment_references": [
+        "enchantment:Ability:7:Epic",
+        "enchantment:Ability:7:Fine",
+        "enchantment:Ability:7:Legendary",
+        "enchantment:Ability:7:Mythic",
+        "enchantment:Ability:7:Normal",
+        "enchantment:Ability:7:Rare"
+      ],
       "build_usage_count": 1,
       "canonical_name": "Star of Fury",
       "category": "Ability",
+      "confirmed_active_enchantments": [],
       "current_base_stats": [
         {
           "display_name": "MAX HP",
@@ -9158,6 +9491,7 @@
         "stage_key": "legendary",
         "verification_status": "single_source"
       },
+      "enchantment_inventory_status": "unknown",
       "equipped": true,
       "equipped_slot": "1",
       "icon_availability": "available_local",
@@ -9178,6 +9512,7 @@
         }
       ],
       "slug": "star-of-fury",
+      "unverified_active_enchantments": [],
       "upgrade_requirements": {
         "gold_cost": null,
         "next_stage_key": "legendary-plus-1",
@@ -9189,9 +9524,18 @@
       }
     },
     {
+      "available_enchantment_references": [
+        "enchantment:Ability:8:Epic",
+        "enchantment:Ability:8:Fine",
+        "enchantment:Ability:8:Legendary",
+        "enchantment:Ability:8:Mythic",
+        "enchantment:Ability:8:Normal",
+        "enchantment:Ability:8:Rare"
+      ],
       "build_usage_count": 0,
       "canonical_name": "Star of Time",
       "category": "Ability",
+      "confirmed_active_enchantments": [],
       "current_base_stats": [
         {
           "display_name": "MAX HP",
@@ -9228,6 +9572,7 @@
         "stage_key": "legendary",
         "verification_status": "single_source"
       },
+      "enchantment_inventory_status": "unknown",
       "equipped": false,
       "equipped_slot": null,
       "icon_availability": "available_local",
@@ -9248,6 +9593,7 @@
         }
       ],
       "slug": "star-of-time",
+      "unverified_active_enchantments": [],
       "upgrade_requirements": {
         "gold_cost": null,
         "next_stage_key": "legendary-plus-1",
@@ -9259,9 +9605,18 @@
       }
     },
     {
+      "available_enchantment_references": [
+        "enchantment:Ability:12:Epic",
+        "enchantment:Ability:12:Fine",
+        "enchantment:Ability:12:Legendary",
+        "enchantment:Ability:12:Mythic",
+        "enchantment:Ability:12:Normal",
+        "enchantment:Ability:12:Rare"
+      ],
       "build_usage_count": 0,
       "canonical_name": "Strike Potion",
       "category": "Ability",
+      "confirmed_active_enchantments": [],
       "current_base_stats": [
         {
           "display_name": "MAX HP",
@@ -9298,6 +9653,7 @@
         "stage_key": "legendary",
         "verification_status": "single_source"
       },
+      "enchantment_inventory_status": "unknown",
       "equipped": false,
       "equipped_slot": null,
       "icon_availability": "available_local",
@@ -9318,6 +9674,7 @@
         }
       ],
       "slug": "strike-potion",
+      "unverified_active_enchantments": [],
       "upgrade_requirements": {
         "gold_cost": null,
         "next_stage_key": "legendary-plus-1",
@@ -9329,9 +9686,18 @@
       }
     },
     {
+      "available_enchantment_references": [
+        "enchantment:Ability:11:Epic",
+        "enchantment:Ability:11:Fine",
+        "enchantment:Ability:11:Legendary",
+        "enchantment:Ability:11:Mythic",
+        "enchantment:Ability:11:Normal",
+        "enchantment:Ability:11:Rare"
+      ],
       "build_usage_count": 0,
       "canonical_name": "Sword of Time",
       "category": "Ability",
+      "confirmed_active_enchantments": [],
       "current_base_stats": [
         {
           "display_name": "MAX HP",
@@ -9368,6 +9734,7 @@
         "stage_key": "legendary",
         "verification_status": "single_source"
       },
+      "enchantment_inventory_status": "unknown",
       "equipped": false,
       "equipped_slot": null,
       "icon_availability": "available_local",
@@ -9388,6 +9755,7 @@
         }
       ],
       "slug": "sword-of-time",
+      "unverified_active_enchantments": [],
       "upgrade_requirements": {
         "gold_cost": null,
         "next_stage_key": "legendary-plus-1",
@@ -9399,9 +9767,11 @@
       }
     },
     {
+      "available_enchantment_references": [],
       "build_usage_count": 0,
       "canonical_name": "Sword Strike Split",
       "category": "Etched",
+      "confirmed_active_enchantments": [],
       "current_base_stats": [
         {
           "display_name": "ATK PWR",
@@ -9438,6 +9808,7 @@
         "stage_key": "epic",
         "verification_status": "single_source"
       },
+      "enchantment_inventory_status": "unknown",
       "equipped": false,
       "equipped_slot": null,
       "icon_availability": "available_local",
@@ -9458,6 +9829,7 @@
         }
       ],
       "slug": "sword-strike-split",
+      "unverified_active_enchantments": [],
       "upgrade_requirements": {
         "gold_cost": null,
         "next_stage_key": "epic-plus-1",
@@ -9469,9 +9841,18 @@
       }
     },
     {
+      "available_enchantment_references": [
+        "enchantment:Enhancement:14:Epic",
+        "enchantment:Enhancement:14:Fine",
+        "enchantment:Enhancement:14:Legendary",
+        "enchantment:Enhancement:14:Mythic",
+        "enchantment:Enhancement:14:Normal",
+        "enchantment:Enhancement:14:Rare"
+      ],
       "build_usage_count": 0,
       "canonical_name": "Vine Bind",
       "category": "Enhancement",
+      "confirmed_active_enchantments": [],
       "current_base_stats": [
         {
           "display_name": "ATK PWR",
@@ -9508,6 +9889,7 @@
         "stage_key": "legendary",
         "verification_status": "single_source"
       },
+      "enchantment_inventory_status": "unknown",
       "equipped": false,
       "equipped_slot": null,
       "icon_availability": "available_local",
@@ -9528,6 +9910,7 @@
         }
       ],
       "slug": "vine-bind",
+      "unverified_active_enchantments": [],
       "upgrade_requirements": {
         "gold_cost": null,
         "next_stage_key": "legendary-plus-1",
@@ -16326,7 +16709,7 @@
       "verification_status": "single_source"
     }
   ],
-  "schema_version": 1,
+  "schema_version": 2,
   "transitions": [
     {
       "from_stage_key": "normal",

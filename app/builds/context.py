@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session, joinedload
 from app.models import (
     AccountProfile,
     AccountRune,
+    AccountRuneEnchantment,
     AccountRuneSlotConfig,
     Build,
     BuildRune,
@@ -27,7 +28,7 @@ from app.models import (
 )
 
 
-SCHEMA_VERSION = 3
+SCHEMA_VERSION = 4
 DEFAULT_BUILD_CONTEXT_PATH = Path("shared/build_context.json")
 FORBIDDEN_PATTERNS = (
     re.compile(r"[A-Za-z]:\\"),
@@ -73,6 +74,7 @@ def _effect_entries(tier: RuneTier | None) -> list[dict[str, Any]]:
 
 def _enchantment_payload(item: RuneEnchantment) -> dict[str, Any]:
     return {
+        "enchantment_key": item.source_cell_id,
         "availability": "available",
         "scope": "rune" if item.rune_definition_id is not None else "category",
         "tier_label": item.tier_label,
@@ -101,7 +103,7 @@ def create_build_context(db: Session) -> dict[str, Any]:
     active_hero = db.scalar(select(Hero).where(Hero.active.is_(True)).order_by(Hero.id).limit(1))
     slot_configurations = db.scalars(
         select(AccountRuneSlotConfig).order_by(AccountRuneSlotConfig.category)
-    ).all()
+    ).unique().all()
     current_build = db.scalars(
         select(Build)
         .options(
@@ -125,10 +127,14 @@ def create_build_context(db: Session) -> dict[str, Any]:
     definition_by_id = {item.id: item for item in definitions}
     owned = db.scalars(
         select(AccountRune)
-        .options(joinedload(AccountRune.rune_definition), joinedload(AccountRune.evolution_stage))
+        .options(
+            joinedload(AccountRune.rune_definition),
+            joinedload(AccountRune.evolution_stage),
+            joinedload(AccountRune.enchantment_links).joinedload(AccountRuneEnchantment.rune_enchantment),
+        )
         .join(AccountRune.evolution_stage)
         .order_by(AccountRune.rune_definition_id, RuneEvolutionStage.evolution_level)
-    ).all()
+    ).unique().all()
     base_stats: dict[tuple[str, int], list[RuneBaseStat]] = defaultdict(list)
     for item in db.scalars(
         select(RuneBaseStat).order_by(RuneBaseStat.category, RuneBaseStat.evolution_stage_id, RuneBaseStat.stat_key)
@@ -225,6 +231,33 @@ def create_build_context(db: Session) -> dict[str, Any]:
                 },
                 "normalized_effects": _effect_entries(tier),
                 "enchantments": [_enchantment_payload(entry) for entry in available_enchantments],
+                "enchantment_inventory_status": item.enchantment_inventory_status,
+                "confirmed_active_enchantments": [
+                    {
+                        "enchantment_key": link.rune_enchantment.source_cell_id,
+                        "tier_label": link.rune_enchantment.tier_label,
+                        "effect_text": link.rune_enchantment.effect_text,
+                        "slot_index": link.slot_index,
+                        "verification_source": link.verification_source,
+                    }
+                    for link in sorted(item.enchantment_links, key=lambda value: value.rune_enchantment.source_cell_id)
+                    if link.active and link.verified
+                ],
+                "unverified_active_enchantments": [
+                    {
+                        "enchantment_key": link.rune_enchantment.source_cell_id,
+                        "tier_label": link.rune_enchantment.tier_label,
+                        "effect_text": link.rune_enchantment.effect_text,
+                        "slot_index": link.slot_index,
+                        "verification_source": link.verification_source,
+                    }
+                    for link in sorted(item.enchantment_links, key=lambda value: value.rune_enchantment.source_cell_id)
+                    if link.active and not link.verified
+                ],
+                "available_enchantment_references": [
+                    {"enchantment_key": entry.source_cell_id, "tier_label": entry.tier_label}
+                    for entry in available_enchantments
+                ],
                 "aliases": sorted(alias.alias for alias in definition.aliases),
                 "verification_status": definition.verification_status,
                 "source_attribution": attribution,
@@ -309,6 +342,15 @@ def create_build_context(db: Session) -> dict[str, Any]:
             "by_category": equipped_by_category,
             "slot_occupancy_by_category": slot_occupancy_by_category,
             "unidentified_slots": unknown_slots,
+            "enchantment_inventory_warning": (
+                "Rune enchantment inventory incomplete"
+                if any(
+                    item.enchantment_inventory_status in {"unknown", "partially_recorded"}
+                    for item in owned
+                    if item.equipped
+                )
+                else None
+            ),
         },
         "catalog_alternatives": alternatives,
     }

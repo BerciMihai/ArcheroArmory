@@ -1,5 +1,5 @@
 {
-  "schema_version": 3,
+  "schema_version": 4,
   "slot_configuration": [
     {
       "category": "Ability",
@@ -54,6 +54,7 @@
       "current_capacity": 12,
       "available_slots": 12,
       "completeness": "12/12",
+      "enchantment_inventory_warning": "Rune enchantment inventory incomplete",
       "runes": [
         {
           "slug": "star-of-fury",
@@ -68,6 +69,9 @@
             "effect_text": "Recover 0.5% Max HP when a Meteor hits",
             "effect_semantics": "ambiguous"
           },
+          "enchantment_inventory_status": "unknown",
+          "confirmed_active_enchantments": [],
+          "unverified_active_enchantments": [],
           "icon": {
             "availability": "runtime_local_or_placeholder",
             "route": "/catalog/runes/star-of-fury/icon"
@@ -86,6 +90,9 @@
             "effect_text": "Main weapon ATK SPD increases by 15%",
             "effect_semantics": "upgrade_delta"
           },
+          "enchantment_inventory_status": "unknown",
+          "confirmed_active_enchantments": [],
+          "unverified_active_enchantments": [],
           "icon": {
             "availability": "runtime_local_or_placeholder",
             "route": "/catalog/runes/arrow-rain/icon"
@@ -104,6 +111,9 @@
             "effect_text": "Initial Ability: Freeze a random enemy every 2s",
             "effect_semantics": "unlock_delta"
           },
+          "enchantment_inventory_status": "unknown",
+          "confirmed_active_enchantments": [],
+          "unverified_active_enchantments": [],
           "icon": {
             "availability": "runtime_local_or_placeholder",
             "route": "/catalog/runes/frostshock-touch/icon"
@@ -122,6 +132,9 @@
             "effect_text": "Ring of Agony deals 1x ATK PWR as damage every second to enemies inside the ring",
             "effect_semantics": "ambiguous"
           },
+          "enchantment_inventory_status": "unknown",
+          "confirmed_active_enchantments": [],
+          "unverified_active_enchantments": [],
           "icon": {
             "availability": "runtime_local_or_placeholder",
             "route": "/catalog/runes/ring-of-agony/icon"
@@ -140,6 +153,9 @@
             "effect_text": "DMG taken -10%",
             "effect_semantics": "ambiguous"
           },
+          "enchantment_inventory_status": "unknown",
+          "confirmed_active_enchantments": [],
+          "unverified_active_enchantments": [],
           "icon": {
             "availability": "runtime_local_or_placeholder",
             "route": "/catalog/runes/guardian/icon"
@@ -158,6 +174,9 @@
             "effect_text": "Unlocks Rune Enchantment",
             "effect_semantics": "unlock_delta"
           },
+          "enchantment_inventory_status": "unknown",
+          "confirmed_active_enchantments": [],
+          "unverified_active_enchantments": [],
           "icon": {
             "availability": "runtime_local_or_placeholder",
             "route": "/catalog/runes/revive/icon"
@@ -176,6 +195,9 @@
             "effect_text": "Circle speed increases by 100%",
             "effect_semantics": "upgrade_delta"
           },
+          "enchantment_inventory_status": "unknown",
+          "confirmed_active_enchantments": [],
+          "unverified_active_enchantments": [],
           "icon": {
             "availability": "runtime_local_or_placeholder",
             "route": "/catalog/runes/spin-spd-up/icon"
@@ -194,6 +216,9 @@
             "effect_text": "Main weapon DMG increases by 20%",
             "effect_semantics": "upgrade_delta"
           },
+          "enchantment_inventory_status": "unknown",
+          "confirmed_active_enchantments": [],
+          "unverified_active_enchantments": [],
           "icon": {
             "availability": "runtime_local_or_placeholder",
             "route": "/catalog/runes/sharp-arrow/icon"
@@ -212,6 +237,9 @@
             "effect_text": "After absorbing a Meteor Potion, 50% chance to summon 1 extra Meteor",
             "effect_semantics": "ambiguous"
           },
+          "enchantment_inventory_status": "unknown",
+          "confirmed_active_enchantments": [],
+          "unverified_active_enchantments": [],
           "icon": {
             "availability": "runtime_local_or_placeholder",
             "route": "/catalog/runes/giant-meteor/icon"
@@ -230,6 +258,9 @@
             "effect_text": "Freezing deepens enemy injuries by 30%",
             "effect_semantics": "ambiguous"
           },
+          "enchantment_inventory_status": "unknown",
+          "confirmed_active_enchantments": [],
+          "unverified_active_enchantments": [],
           "icon": {
             "availability": "runtime_local_or_placeholder",
             "route": "/catalog/runes/frostshock-seal/icon"
@@ -248,6 +279,9 @@
             "effect_text": "Starting skill: Diagonal Arrow",
             "effect_semantics": "ambiguous"
           },
+          "enchantment_inventory_status": "unknown",
+          "confirmed_active_enchantments": [],
+          "unverified_active_enchantments": [],
           "icon": {
             "availability": "runtime_local_or_placeholder",
             "route": "/catalog/runes/arrow-of-echoes/icon"
@@ -263,6 +297,9 @@
           "rarity_family": "Epic",
           "plus_rank": 2,
           "current_rune_effect": null,
+          "enchantment_inventory_status": "unknown",
+          "confirmed_active_enchantments": [],
+          "unverified_active_enchantments": [],
           "icon": {
             "availability": "runtime_local_or_placeholder",
             "route": "/catalog/runes/pulsing-orb/icon"

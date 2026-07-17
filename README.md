@@ -405,6 +405,28 @@ python -m app.catalog.export_json
 
 The bootstrap contains 46 stable definitions and seven explicit aliases. Detailed rarity effects are intentionally absent and appear in the UI as **Effect details pending**. Applying the same revision again is idempotent. Explicit former-name aliases reuse existing definitions so account rune fields and build associations remain attached; unmatched account runes are reported and never deleted.
 
+### Owned rune enchantments
+
+`RuneEnchantment` describes effects available in the global catalog. `AccountRuneEnchantment`
+records a separate, account-specific observation and is never populated from catalog availability.
+Every owned rune has an explicit inventory status: `unknown`, `partially_recorded`, `complete`, or
+`confirmed_none`. An empty list with status `unknown` does not mean that the rune has no active
+enchantments.
+
+The public starter manifest intentionally contains all 38 Boszmeg rune slugs with `unknown` status
+and no invented associations:
+
+```powershell
+python -m app.account.import_enchantments_manifest shared/import_manifests/boszmeg-rune-enchantments.json --dry-run
+python -m app.account.import_enchantments_manifest shared/import_manifests/boszmeg-rune-enchantments.json --apply
+```
+
+Use **Rune Enchantments** in the sidebar to review owned runes. Build analysis treats only links
+with both `active=true` and `verified=true` as confirmed effects. Active but unverified observations
+are displayed separately, while catalog enchantments remain merely available. Capture references
+must be opaque labels, never private filenames or local paths. OCR and media processing are not
+implemented.
+
 ## Import review and future video recognition
 
 `ImportSession` stores file-level metadata and a hash. `ImportCandidate` stores a tentative rune match, detected fields, frame timestamp, confidence, status, and reviewer notes. The review screen supports matching unknown candidates, correcting rarity/enhancement/equipped state, accepting or rejecting them, and applying all accepted candidates idempotently.

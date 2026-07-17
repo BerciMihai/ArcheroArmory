@@ -33,6 +33,14 @@ CATALOG_CONFLICT_RESOLUTIONS = (
 )
 BUILD_STATUSES = ("draft", "validated")
 BUILD_CONFIDENCE_LEVELS = ("low", "medium", "high")
+ENCHANTMENT_INVENTORY_STATUSES = ("unknown", "partially_recorded", "complete", "confirmed_none")
+ENCHANTMENT_VERIFICATION_SOURCES = (
+    "user_confirmed",
+    "screenshot_confirmed",
+    "video_confirmed",
+    "manual_entry",
+    "imported_manifest",
+)
 
 
 def utc_now() -> datetime:
@@ -301,6 +309,9 @@ class RuneEnchantment(TimestampMixin, Base):
 
     rune_definition: Mapped[RuneDefinition | None] = relationship(back_populates="enchantments")
     source_record: Mapped[CatalogSourceRecord | None] = relationship(foreign_keys=[source_record_id])
+    account_links: Mapped[list[AccountRuneEnchantment]] = relationship(
+        back_populates="rune_enchantment", cascade="all, delete-orphan"
+    )
 
 
 class RuneIconMetadata(TimestampMixin, Base):
@@ -422,6 +433,10 @@ class CatalogConflict(Base):
 class AccountRune(TimestampMixin, Base):
     __tablename__ = "account_runes"
     __table_args__ = (
+        CheckConstraint(
+            "enchantment_inventory_status IN ('unknown', 'partially_recorded', 'complete', 'confirmed_none')",
+            name="ck_account_runes_enchantment_inventory_status",
+        ),
         UniqueConstraint(
             "account_id",
             "rune_definition_id",
@@ -445,11 +460,64 @@ class AccountRune(TimestampMixin, Base):
     verified: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     detection_confidence: Mapped[float | None] = mapped_column(Float, nullable=True)
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    enchantment_inventory_status: Mapped[str] = mapped_column(
+        String(30), default="unknown", nullable=False, index=True
+    )
 
     account: Mapped[AccountProfile] = relationship(back_populates="account_runes")
     rune_definition: Mapped[RuneDefinition] = relationship(back_populates="account_runes")
     evolution_stage: Mapped[RuneEvolutionStage] = relationship(back_populates="account_runes")
     build_links: Mapped[list[BuildRune]] = relationship(back_populates="account_rune", cascade="all, delete-orphan")
+    enchantment_links: Mapped[list[AccountRuneEnchantment]] = relationship(
+        back_populates="account_rune", cascade="all, delete-orphan"
+    )
+
+
+class AccountRuneEnchantment(TimestampMixin, Base):
+    __tablename__ = "account_rune_enchantments"
+    __table_args__ = (
+        CheckConstraint("slot_index IS NULL OR slot_index > 0", name="ck_account_rune_enchantments_slot_positive"),
+        CheckConstraint(
+            "verification_source IN ('user_confirmed', 'screenshot_confirmed', 'video_confirmed', "
+            "'manual_entry', 'imported_manifest')",
+            name="ck_account_rune_enchantments_verification_source",
+        ),
+        UniqueConstraint(
+            "account_rune_id", "rune_enchantment_id", name="uq_account_rune_enchantments_identity"
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    account_rune_id: Mapped[int] = mapped_column(
+        ForeignKey("account_runes.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    rune_enchantment_id: Mapped[int] = mapped_column(
+        ForeignKey("rune_enchantments.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    slot_index: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    active: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    verified: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    verification_source: Mapped[str] = mapped_column(String(30), nullable=False)
+    notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    source_capture_reference: Mapped[str | None] = mapped_column(String(160), nullable=True)
+    observed_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    reviewer_notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+    account_rune: Mapped[AccountRune] = relationship(back_populates="enchantment_links")
+    rune_enchantment: Mapped[RuneEnchantment] = relationship(back_populates="account_links")
+
+
+@event.listens_for(AccountRuneEnchantment, "before_insert")
+@event.listens_for(AccountRuneEnchantment, "before_update")
+def _validate_account_rune_enchantment(_mapper, connection, target: AccountRuneEnchantment) -> None:
+    account_definition_id = connection.scalar(
+        select(AccountRune.rune_definition_id).where(AccountRune.id == target.account_rune_id)
+    )
+    enchantment_definition_id = connection.scalar(
+        select(RuneEnchantment.rune_definition_id).where(RuneEnchantment.id == target.rune_enchantment_id)
+    )
+    if account_definition_id is None or enchantment_definition_id != account_definition_id:
+        raise ValueError("The enchantment must belong to the same rune definition as the account rune")
 
 
 def _legacy_display(rarity: str, enhancement_level: int) -> str:

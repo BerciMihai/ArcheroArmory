@@ -6,10 +6,10 @@ from pathlib import Path
 from sqlalchemy import select
 from sqlalchemy.orm import Session, joinedload
 
-from app.models import AccountRune, AccountRuneSlotConfig, Build, BuildRune, RuneDefinition
+from app.models import AccountRune, AccountRuneEnchantment, AccountRuneSlotConfig, Build, BuildRune, RuneDefinition
 
 
-SCHEMA_VERSION = 3
+SCHEMA_VERSION = 4
 DEFAULT_BUILD_LIBRARY_PATH = Path("shared/build_library.json")
 
 
@@ -29,6 +29,24 @@ def _rune_payload(link: BuildRune) -> dict:
             "effect_text": tier.effect_text,
             "effect_semantics": tier.effect_semantics,
         },
+        "enchantment_inventory_status": rune.enchantment_inventory_status,
+        "confirmed_active_enchantments": [
+            {
+                "enchantment_key": item.rune_enchantment.source_cell_id,
+                "tier_label": item.rune_enchantment.tier_label,
+                "effect_text": item.rune_enchantment.effect_text,
+            }
+            for item in sorted(rune.enchantment_links, key=lambda value: value.rune_enchantment.source_cell_id)
+            if item.active and item.verified
+        ],
+        "unverified_active_enchantments": [
+            {
+                "enchantment_key": item.rune_enchantment.source_cell_id,
+                "tier_label": item.rune_enchantment.tier_label,
+            }
+            for item in sorted(rune.enchantment_links, key=lambda value: value.rune_enchantment.source_cell_id)
+            if item.active and not item.verified
+        ],
         "icon": {"availability": "runtime_local_or_placeholder", "route": f"/catalog/runes/{rune.rune_definition.slug}/icon"},
     }
 
@@ -43,6 +61,7 @@ def create_build_library(db: Session) -> dict:
             joinedload(Build.hero),
             joinedload(Build.rune_links).joinedload(BuildRune.account_rune).joinedload(AccountRune.rune_definition).joinedload(RuneDefinition.tiers),
             joinedload(Build.rune_links).joinedload(BuildRune.account_rune).joinedload(AccountRune.evolution_stage),
+            joinedload(Build.rune_links).joinedload(BuildRune.account_rune).joinedload(AccountRune.enchantment_links).joinedload(AccountRuneEnchantment.rune_enchantment),
             joinedload(Build.unknown_rune_slots),
         )
         .order_by(Build.name)
@@ -71,6 +90,14 @@ def create_build_library(db: Session) -> dict:
                 "current_capacity": sum(capacity.values()),
                 "available_slots": sum(capacity.values()),
                 "completeness": f"{len(build.rune_links)}/{sum(capacity.values())}",
+                "enchantment_inventory_warning": (
+                    "Rune enchantment inventory incomplete"
+                    if any(
+                        link.account_rune.enchantment_inventory_status in {"unknown", "partially_recorded"}
+                        for link in build.rune_links
+                    )
+                    else None
+                ),
                 "runes": [
                     _rune_payload(link)
                     for link in sorted(build.rune_links, key=lambda value: (value.slot_label or "", value.account_rune.rune_definition.slug))

@@ -1,5 +1,5 @@
 {
-  "schema_version": 4,
+  "schema_version": 5,
   "catalog_schema_version": 3,
   "account_profile": {
     "id": 1,
@@ -100,6 +100,9 @@
       "verified": true,
       "detection_confidence": null,
       "notes": "Current capture confirms Legendary and equipped.",
+      "enchantment_inventory_status": "unknown",
+      "confirmed_active_enchantments": [],
+      "unverified_active_enchantments": [],
       "created_at": "2026-07-16T13:14:58Z",
       "updated_at": "2026-07-16T18:06:38Z"
     },
@@ -120,6 +123,9 @@
       "verified": true,
       "detection_confidence": null,
       "notes": null,
+      "enchantment_inventory_status": "unknown",
+      "confirmed_active_enchantments": [],
+      "unverified_active_enchantments": [],
       "created_at": "2026-07-16T15:09:24Z",
       "updated_at": "2026-07-16T18:06:38Z"
     },
@@ -140,6 +146,9 @@
       "verified": true,
       "detection_confidence": null,
       "notes": null,
+      "enchantment_inventory_status": "unknown",
+      "confirmed_active_enchantments": [],
+      "unverified_active_enchantments": [],
       "created_at": "2026-07-16T15:09:24Z",
       "updated_at": "2026-07-16T15:09:24Z"
     },
@@ -160,6 +169,9 @@
       "verified": true,
       "detection_confidence": null,
       "notes": null,
+      "enchantment_inventory_status": "unknown",
+      "confirmed_active_enchantments": [],
+      "unverified_active_enchantments": [],
       "created_at": "2026-07-16T15:09:24Z",
       "updated_at": "2026-07-16T15:09:24Z"
     },
@@ -180,6 +192,9 @@
       "verified": true,
       "detection_confidence": null,
       "notes": null,
+      "enchantment_inventory_status": "unknown",
+      "confirmed_active_enchantments": [],
+      "unverified_active_enchantments": [],
       "created_at": "2026-07-16T15:09:24Z",
       "updated_at": "2026-07-16T15:09:24Z"
     },
@@ -200,6 +215,9 @@
       "verified": true,
       "detection_confidence": null,
       "notes": null,
+      "enchantment_inventory_status": "unknown",
+      "confirmed_active_enchantments": [],
+      "unverified_active_enchantments": [],
       "created_at": "2026-07-16T15:09:24Z",
       "updated_at": "2026-07-16T15:09:24Z"
     },
@@ -220,6 +238,9 @@
       "verified": true,
       "detection_confidence": null,
       "notes": null,
+      "enchantment_inventory_status": "unknown",
+      "confirmed_active_enchantments": [],
+      "unverified_active_enchantments": [],
       "created_at": "2026-07-16T15:09:24Z",
       "updated_at": "2026-07-16T15:09:24Z"
     },
@@ -240,6 +261,9 @@
       "verified": true,
       "detection_confidence": null,
       "notes": null,
+      "enchantment_inventory_status": "unknown",
+      "confirmed_active_enchantments": [],
+      "unverified_active_enchantments": [],
       "created_at": "2026-07-16T15:09:24Z",
       "updated_at": "2026-07-16T15:09:24Z"
     },
@@ -260,6 +284,9 @@
       "verified": true,
       "detection_confidence": null,
       "notes": "Equipped identity confirmed from the account capture.",
+      "enchantment_inventory_status": "unknown",
+      "confirmed_active_enchantments": [],
+      "unverified_active_enchantments": [],
       "created_at": "2026-07-16T18:06:38Z",
       "updated_at": "2026-07-16T18:06:38Z"
     },
@@ -280,6 +307,9 @@
       "verified": true,
       "detection_confidence": null,
       "notes": null,
+      "enchantment_inventory_status": "unknown",
+      "confirmed_active_enchantments": [],
+      "unverified_active_enchantments": [],
       "created_at": "2026-07-16T15:09:24Z",
       "updated_at": "2026-07-16T18:06:38Z"
     },
@@ -300,6 +330,9 @@
       "verified": true,
       "detection_confidence": null,
       "notes": null,
+      "enchantment_inventory_status": "unknown",
+      "confirmed_active_enchantments": [],
+      "unverified_active_enchantments": [],
       "created_at": "2026-07-16T15:09:24Z",
       "updated_at": "2026-07-16T18:06:38Z"
     },
@@ -320,6 +353,9 @@
       "verified": true,
       "detection_confidence": null,
       "notes": null,
+      "enchantment_inventory_status": "unknown",
+      "confirmed_active_enchantments": [],
+      "unverified_active_enchantments": [],
       "created_at": "2026-07-16T15:09:24Z",
       "updated_at": "2026-07-16T18:06:38Z"
     },
@@ -340,6 +376,9 @@
       "verified": true,
       "detection_confidence": null,
       "notes": null,
+      "enchantment_inventory_status": "unknown",
+      "confirmed_active_enchantments": [],
+      "unverified_active_enchantments": [],
       "created_at": "2026-07-16T18:06:38Z",
       "updated_at": "2026-07-16T18:06:38Z"
     },
@@ -360,6 +399,9 @@
       "verified": true,
       "detection_confidence": null,
       "notes": null,
+      "enchantment_inventory_status": "unknown",
+      "confirmed_active_enchantments": [],
+      "unverified_active_enchantments": [],
       "created_at": "2026-07-16T15:09:24Z",
       "updated_at": "2026-07-16T15:09:24Z"
     },
@@ -380,6 +422,9 @@
       "verified": true,
       "detection_confidence": null,
       "notes": null,
+      "enchantment_inventory_status": "unknown",
+      "confirmed_active_enchantments": [],
+      "unverified_active_enchantments": [],
       "created_at": "2026-07-16T17:20:42Z",
       "updated_at": "2026-07-16T17:20:42Z"
     },
@@ -400,6 +445,9 @@
       "verified": true,
       "detection_confidence": null,
       "notes": null,
+      "enchantment_inventory_status": "unknown",
+      "confirmed_active_enchantments": [],
+      "unverified_active_enchantments": [],
       "created_at": "2026-07-16T15:09:24Z",
       "updated_at": "2026-07-16T15:09:24Z"
     },
@@ -420,6 +468,9 @@
       "verified": true,
       "detection_confidence": null,
       "notes": null,
+      "enchantment_inventory_status": "unknown",
+      "confirmed_active_enchantments": [],
+      "unverified_active_enchantments": [],
       "created_at": "2026-07-16T18:06:38Z",
       "updated_at": "2026-07-16T18:06:38Z"
     },
@@ -440,6 +491,9 @@
       "verified": true,
       "detection_confidence": null,
       "notes": null,
+      "enchantment_inventory_status": "unknown",
+      "confirmed_active_enchantments": [],
+      "unverified_active_enchantments": [],
       "created_at": "2026-07-16T15:09:24Z",
       "updated_at": "2026-07-16T15:09:24Z"
     },
@@ -460,6 +514,9 @@
       "verified": true,
       "detection_confidence": null,
       "notes": "Confirmed from the equipped icon, visible +2 inventory badge and the user's prior inventory statement.",
+      "enchantment_inventory_status": "unknown",
+      "confirmed_active_enchantments": [],
+      "unverified_active_enchantments": [],
       "created_at": "2026-07-16T15:09:24Z",
       "updated_at": "2026-07-16T18:06:38Z"
     },
@@ -480,6 +537,9 @@
       "verified": true,
       "detection_confidence": null,
       "notes": null,
+      "enchantment_inventory_status": "unknown",
+      "confirmed_active_enchantments": [],
+      "unverified_active_enchantments": [],
       "created_at": "2026-07-16T17:20:42Z",
       "updated_at": "2026-07-16T17:20:42Z"
     },
@@ -500,6 +560,9 @@
       "verified": true,
       "detection_confidence": null,
       "notes": null,
+      "enchantment_inventory_status": "unknown",
+      "confirmed_active_enchantments": [],
+      "unverified_active_enchantments": [],
       "created_at": "2026-07-16T17:20:42Z",
       "updated_at": "2026-07-16T17:20:42Z"
     },
@@ -520,6 +583,9 @@
       "verified": true,
       "detection_confidence": null,
       "notes": "Epic +2 confirmed by the user. Equipped identity confirmed from the ankh icon in the account capture.",
+      "enchantment_inventory_status": "unknown",
+      "confirmed_active_enchantments": [],
+      "unverified_active_enchantments": [],
       "created_at": "2026-07-16T17:20:42Z",
       "updated_at": "2026-07-16T18:06:38Z"
     },
@@ -540,6 +606,9 @@
       "verified": true,
       "detection_confidence": null,
       "notes": null,
+      "enchantment_inventory_status": "unknown",
+      "confirmed_active_enchantments": [],
+      "unverified_active_enchantments": [],
       "created_at": "2026-07-16T15:09:24Z",
       "updated_at": "2026-07-16T15:09:24Z"
     },
@@ -560,6 +629,9 @@
       "verified": true,
       "detection_confidence": null,
       "notes": null,
+      "enchantment_inventory_status": "unknown",
+      "confirmed_active_enchantments": [],
+      "unverified_active_enchantments": [],
       "created_at": "2026-07-16T15:09:24Z",
       "updated_at": "2026-07-16T18:06:38Z"
     },
@@ -580,6 +652,9 @@
       "verified": true,
       "detection_confidence": null,
       "notes": null,
+      "enchantment_inventory_status": "unknown",
+      "confirmed_active_enchantments": [],
+      "unverified_active_enchantments": [],
       "created_at": "2026-07-16T15:09:24Z",
       "updated_at": "2026-07-16T15:09:24Z"
     },
@@ -600,6 +675,9 @@
       "verified": true,
       "detection_confidence": null,
       "notes": null,
+      "enchantment_inventory_status": "unknown",
+      "confirmed_active_enchantments": [],
+      "unverified_active_enchantments": [],
       "created_at": "2026-07-16T15:09:24Z",
       "updated_at": "2026-07-16T15:09:24Z"
     },
@@ -620,6 +698,9 @@
       "verified": true,
       "detection_confidence": null,
       "notes": null,
+      "enchantment_inventory_status": "unknown",
+      "confirmed_active_enchantments": [],
+      "unverified_active_enchantments": [],
       "created_at": "2026-07-16T15:09:24Z",
       "updated_at": "2026-07-16T18:06:38Z"
     },
@@ -640,6 +721,9 @@
       "verified": true,
       "detection_confidence": null,
       "notes": null,
+      "enchantment_inventory_status": "unknown",
+      "confirmed_active_enchantments": [],
+      "unverified_active_enchantments": [],
       "created_at": "2026-07-16T15:09:24Z",
       "updated_at": "2026-07-16T18:06:38Z"
     },
@@ -660,6 +744,9 @@
       "verified": true,
       "detection_confidence": null,
       "notes": null,
+      "enchantment_inventory_status": "unknown",
+      "confirmed_active_enchantments": [],
+      "unverified_active_enchantments": [],
       "created_at": "2026-07-16T15:09:24Z",
       "updated_at": "2026-07-16T15:09:24Z"
     },
@@ -680,6 +767,9 @@
       "verified": true,
       "detection_confidence": null,
       "notes": null,
+      "enchantment_inventory_status": "unknown",
+      "confirmed_active_enchantments": [],
+      "unverified_active_enchantments": [],
       "created_at": "2026-07-16T18:06:38Z",
       "updated_at": "2026-07-16T18:06:38Z"
     },
@@ -700,6 +790,9 @@
       "verified": true,
       "detection_confidence": null,
       "notes": null,
+      "enchantment_inventory_status": "unknown",
+      "confirmed_active_enchantments": [],
+      "unverified_active_enchantments": [],
       "created_at": "2026-07-16T15:09:24Z",
       "updated_at": "2026-07-16T15:09:24Z"
     },
@@ -720,6 +813,9 @@
       "verified": true,
       "detection_confidence": null,
       "notes": null,
+      "enchantment_inventory_status": "unknown",
+      "confirmed_active_enchantments": [],
+      "unverified_active_enchantments": [],
       "created_at": "2026-07-16T15:09:24Z",
       "updated_at": "2026-07-16T15:09:24Z"
     },
@@ -740,6 +836,9 @@
       "verified": true,
       "detection_confidence": null,
       "notes": "Equipped identity confirmed from the account capture.",
+      "enchantment_inventory_status": "unknown",
+      "confirmed_active_enchantments": [],
+      "unverified_active_enchantments": [],
       "created_at": "2026-07-16T18:06:38Z",
       "updated_at": "2026-07-16T18:06:38Z"
     },
@@ -760,6 +859,9 @@
       "verified": true,
       "detection_confidence": null,
       "notes": null,
+      "enchantment_inventory_status": "unknown",
+      "confirmed_active_enchantments": [],
+      "unverified_active_enchantments": [],
       "created_at": "2026-07-16T15:09:24Z",
       "updated_at": "2026-07-16T15:09:24Z"
     },
@@ -780,6 +882,9 @@
       "verified": true,
       "detection_confidence": null,
       "notes": null,
+      "enchantment_inventory_status": "unknown",
+      "confirmed_active_enchantments": [],
+      "unverified_active_enchantments": [],
       "created_at": "2026-07-16T15:09:24Z",
       "updated_at": "2026-07-16T15:09:24Z"
     },
@@ -800,6 +905,9 @@
       "verified": true,
       "detection_confidence": null,
       "notes": null,
+      "enchantment_inventory_status": "unknown",
+      "confirmed_active_enchantments": [],
+      "unverified_active_enchantments": [],
       "created_at": "2026-07-16T15:09:24Z",
       "updated_at": "2026-07-16T15:09:24Z"
     },
@@ -820,6 +928,9 @@
       "verified": true,
       "detection_confidence": null,
       "notes": null,
+      "enchantment_inventory_status": "unknown",
+      "confirmed_active_enchantments": [],
+      "unverified_active_enchantments": [],
       "created_at": "2026-07-16T15:09:24Z",
       "updated_at": "2026-07-16T15:09:24Z"
     },
@@ -840,6 +951,9 @@
       "verified": true,
       "detection_confidence": null,
       "notes": null,
+      "enchantment_inventory_status": "unknown",
+      "confirmed_active_enchantments": [],
+      "unverified_active_enchantments": [],
       "created_at": "2026-07-16T15:09:24Z",
       "updated_at": "2026-07-16T15:09:24Z"
     }
