@@ -22,6 +22,7 @@ from app.database import get_db
 from app.models import (
     AccountProfile,
     AccountRune,
+    AccountRuneEnchantment,
     AccountRuneSlotConfig,
     Build,
     BuildEquipment,
@@ -45,6 +46,8 @@ from app.models import (
     CATALOG_CONFLICT_RESOLUTIONS,
     CATALOG_VERIFICATION_STATUSES,
     RUNE_CATEGORIES,
+    ENCHANTMENT_INVENTORY_STATUSES,
+    ENCHANTMENT_VERIFICATION_SOURCES,
 )
 from app.snapshot import DEFAULT_SNAPSHOT_PATH, SnapshotValidationError, write_snapshot
 from app.validation import AccountRuneInput, BuildInput, EquipmentInput, HeroInput, ImportCandidateReviewInput, RuneDefinitionInput
@@ -63,6 +66,7 @@ NAVIGATION = [
     ("catalog_sources", "Catalog Sources", "bi-database-gear", "/catalog-sources"),
     ("catalog_conflicts", "Catalog Conflicts", "bi-exclamation-diamond", "/catalog-conflicts"),
     ("runes", "My Runes", "bi-gem", "/runes"),
+    ("rune_enchantments", "Rune Enchantments", "bi-magic", "/rune-enchantments"),
     ("relics", "Relics", "bi-trophy", "/relics"),
     ("pets", "Pets", "bi-stars", "/pets"),
     ("builds", "Builds", "bi-tools", "/builds"),
@@ -107,6 +111,7 @@ def build_query():
         joinedload(Build.hero),
         joinedload(Build.rune_links).joinedload(BuildRune.account_rune).joinedload(AccountRune.rune_definition),
         joinedload(Build.rune_links).joinedload(BuildRune.account_rune).joinedload(AccountRune.evolution_stage),
+        joinedload(Build.rune_links).joinedload(BuildRune.account_rune).joinedload(AccountRune.enchantment_links).joinedload(AccountRuneEnchantment.rune_enchantment),
         joinedload(Build.equipment_links).joinedload(BuildEquipment.equipment),
         joinedload(Build.relic_links).joinedload(BuildRelic.relic),
         joinedload(Build.pet_links).joinedload(BuildPet.pet),
@@ -122,7 +127,7 @@ def hero_workspace(request: Request, db: Session, **values):
 def rune_workspace(request: Request, db: Session, **values):
     runes = db.scalars(
         select(AccountRune)
-        .options(joinedload(AccountRune.rune_definition).joinedload(RuneDefinition.tiers), joinedload(AccountRune.rune_definition).joinedload(RuneDefinition.icon_metadata), joinedload(AccountRune.evolution_stage))
+        .options(joinedload(AccountRune.rune_definition).joinedload(RuneDefinition.tiers), joinedload(AccountRune.rune_definition).joinedload(RuneDefinition.icon_metadata), joinedload(AccountRune.evolution_stage), joinedload(AccountRune.enchantment_links).joinedload(AccountRuneEnchantment.rune_enchantment))
         .join(AccountRune.rune_definition)
         .join(AccountRune.evolution_stage)
         .order_by(RuneEvolutionStage.evolution_level.desc(), RuneDefinition.canonical_name)
@@ -301,7 +306,7 @@ def hero_delete(hero_id: int, request: Request, db: Session = Depends(get_db)):
 def runes_page(request: Request, db: Session = Depends(get_db)):
     runes = db.scalars(
         select(AccountRune)
-        .options(joinedload(AccountRune.rune_definition).joinedload(RuneDefinition.tiers), joinedload(AccountRune.evolution_stage))
+        .options(joinedload(AccountRune.rune_definition).joinedload(RuneDefinition.tiers), joinedload(AccountRune.evolution_stage), joinedload(AccountRune.enchantment_links).joinedload(AccountRuneEnchantment.rune_enchantment))
         .join(AccountRune.rune_definition)
         .join(AccountRune.evolution_stage)
         .order_by(RuneEvolutionStage.evolution_level.desc(), RuneDefinition.canonical_name)
@@ -322,7 +327,7 @@ def runes_page(request: Request, db: Session = Depends(get_db)):
 def rune_list(request: Request, category: str = "", q: str = "", evolution_stage: str = "", equipped: str = "", verified: str = "", sort: str = "evolution", db: Session = Depends(get_db)):
     statement = (
         select(AccountRune)
-        .options(joinedload(AccountRune.rune_definition).joinedload(RuneDefinition.tiers), joinedload(AccountRune.evolution_stage))
+        .options(joinedload(AccountRune.rune_definition).joinedload(RuneDefinition.tiers), joinedload(AccountRune.evolution_stage), joinedload(AccountRune.enchantment_links).joinedload(AccountRuneEnchantment.rune_enchantment))
         .join(AccountRune.rune_definition)
         .join(AccountRune.evolution_stage)
     )
@@ -409,6 +414,235 @@ def rune_delete(rune_id: int, request: Request, db: Session = Depends(get_db)):
     return rune_workspace(request, db, flash="Inventory rune deleted. The catalog definition was preserved.")
 
 
+def enchantment_review(request: Request, db: Session, rune_id: int, *, status_code: int = 200, **values):
+    rune = db.scalar(
+        select(AccountRune)
+        .options(
+            joinedload(AccountRune.rune_definition),
+            joinedload(AccountRune.evolution_stage),
+            joinedload(AccountRune.enchantment_links).joinedload(AccountRuneEnchantment.rune_enchantment),
+        )
+        .where(AccountRune.id == rune_id)
+    )
+    if rune is None:
+        raise HTTPException(status_code=404)
+    compatible = db.scalars(
+        select(RuneEnchantment)
+        .where(RuneEnchantment.rune_definition_id == rune.rune_definition_id)
+        .order_by(RuneEnchantment.tier_label, RuneEnchantment.source_cell_id)
+    ).all()
+    values.setdefault("form_errors", {})
+    values.setdefault("form_values", {})
+    return render(
+        request,
+        "partials/rune_enchantment_review.html",
+        "rune_enchantments",
+        status_code=status_code,
+        rune=rune,
+        compatible=compatible,
+        inventory_statuses=ENCHANTMENT_INVENTORY_STATUSES,
+        verification_sources=ENCHANTMENT_VERIFICATION_SOURCES,
+        **values,
+    )
+
+
+@app.get("/rune-enchantments", response_class=HTMLResponse)
+def rune_enchantment_inventory(
+    request: Request,
+    status: str = "",
+    category: str = "",
+    equipped: str = "",
+    used: str = "",
+    db: Session = Depends(get_db),
+):
+    statement = (
+        select(AccountRune)
+        .options(
+            joinedload(AccountRune.rune_definition).joinedload(RuneDefinition.icon_metadata),
+            joinedload(AccountRune.evolution_stage),
+            joinedload(AccountRune.enchantment_links),
+            joinedload(AccountRune.build_links),
+        )
+        .join(AccountRune.rune_definition)
+        .join(AccountRune.evolution_stage)
+    )
+    if status in ENCHANTMENT_INVENTORY_STATUSES:
+        statement = statement.where(AccountRune.enchantment_inventory_status == status)
+    if category in RUNE_CATEGORIES:
+        statement = statement.where(RuneDefinition.category == category)
+    if equipped == "yes":
+        statement = statement.where(AccountRune.equipped.is_(True))
+    if used == "yes":
+        statement = statement.where(AccountRune.build_links.any())
+    runes = db.scalars(
+        statement.order_by(RuneDefinition.category, RuneEvolutionStage.evolution_level.desc(), RuneDefinition.canonical_name)
+    ).unique().all()
+    all_runes = db.scalars(select(AccountRune).options(joinedload(AccountRune.enchantment_links))).unique().all()
+    reviewed = sum(item.enchantment_inventory_status in {"complete", "confirmed_none"} for item in all_runes)
+    confirmed = sum(
+        link.active and link.verified for item in all_runes for link in item.enchantment_links
+    )
+    unknown = sum(item.enchantment_inventory_status == "unknown" for item in all_runes)
+    return render(
+        request,
+        "rune_enchantment_inventory.html",
+        "rune_enchantments",
+        runes=runes,
+        categories=RUNE_CATEGORIES,
+        inventory_statuses=ENCHANTMENT_INVENTORY_STATUSES,
+        reviewed=reviewed,
+        total=len(all_runes),
+        confirmed=confirmed,
+        unknown=unknown,
+        filters={"status": status, "category": category, "equipped": equipped, "used": used},
+    )
+
+
+@app.get("/runes/{rune_id}/enchantments", response_class=HTMLResponse)
+def rune_enchantment_review(rune_id: int, request: Request, db: Session = Depends(get_db)):
+    rune = db.scalar(
+        select(AccountRune)
+        .options(
+            joinedload(AccountRune.rune_definition),
+            joinedload(AccountRune.evolution_stage),
+            joinedload(AccountRune.enchantment_links).joinedload(AccountRuneEnchantment.rune_enchantment),
+        )
+        .where(AccountRune.id == rune_id)
+    )
+    if rune is None:
+        raise HTTPException(status_code=404)
+    compatible = db.scalars(
+        select(RuneEnchantment)
+        .where(RuneEnchantment.rune_definition_id == rune.rune_definition_id)
+        .order_by(RuneEnchantment.tier_label, RuneEnchantment.source_cell_id)
+    ).all()
+    return render(
+        request,
+        "rune_enchantment_review_page.html",
+        "rune_enchantments",
+        rune=rune,
+        compatible=compatible,
+        inventory_statuses=ENCHANTMENT_INVENTORY_STATUSES,
+        verification_sources=ENCHANTMENT_VERIFICATION_SOURCES,
+        form_errors={},
+        form_values={},
+    )
+
+
+@app.post("/runes/{rune_id}/enchantments/status", response_class=HTMLResponse)
+async def rune_enchantment_status(rune_id: int, request: Request, db: Session = Depends(get_db)):
+    same_origin_write(request)
+    rune = db.get(AccountRune, rune_id)
+    if rune is None:
+        raise HTTPException(status_code=404)
+    form = await request.form()
+    status = str(form.get("inventory_status", ""))
+    if status not in ENCHANTMENT_INVENTORY_STATUSES:
+        return enchantment_review(request, db, rune_id, status_code=422, form_error="Choose a valid inventory status.")
+    if status == "confirmed_none" and any(link.active for link in rune.enchantment_links):
+        return enchantment_review(
+            request, db, rune_id, status_code=422,
+            form_error="Deactivate or remove active enchantments before marking confirmed none.",
+        )
+    rune.enchantment_inventory_status = status
+    db.commit()
+    return enchantment_review(request, db, rune_id, flash="Inventory status saved.")
+
+
+def _enchantment_form_values(form) -> tuple[dict, dict[str, str]]:
+    errors: dict[str, str] = {}
+    try:
+        enchantment_id = int(str(form.get("rune_enchantment_id", "")))
+    except ValueError:
+        enchantment_id = 0
+        errors["rune_enchantment_id"] = "Select a compatible enchantment."
+    raw_slot = str(form.get("slot_index", "")).strip()
+    try:
+        slot_index = int(raw_slot) if raw_slot else None
+        if slot_index is not None and slot_index < 1:
+            raise ValueError
+    except ValueError:
+        slot_index = None
+        errors["slot_index"] = "Slot index must be a positive number."
+    source = str(form.get("verification_source", ""))
+    if source not in ENCHANTMENT_VERIFICATION_SOURCES:
+        errors["verification_source"] = "Choose a valid verification source."
+    capture_reference = str(form.get("source_capture_reference", "")).strip() or None
+    if capture_reference and (len(capture_reference) > 160 or any(token in capture_reference for token in ("/", "\\", ":\\"))):
+        errors["source_capture_reference"] = "Use a short opaque reference, not a local file path."
+    raw_observed = str(form.get("observed_at", "")).strip()
+    try:
+        observed_at = datetime.fromisoformat(raw_observed) if raw_observed else None
+    except ValueError:
+        observed_at = None
+        errors["observed_at"] = "Use a valid date and time."
+    return {
+        "rune_enchantment_id": enchantment_id,
+        "slot_index": slot_index,
+        "active": form.get("active") == "on",
+        "verified": form.get("verified") == "on",
+        "verification_source": source,
+        "notes": str(form.get("notes", "")).strip() or None,
+        "source_capture_reference": capture_reference,
+        "observed_at": observed_at,
+        "reviewer_notes": str(form.get("reviewer_notes", "")).strip() or None,
+    }, errors
+
+
+@app.post("/runes/{rune_id}/enchantments", response_class=HTMLResponse)
+async def rune_enchantment_create(rune_id: int, request: Request, db: Session = Depends(get_db)):
+    same_origin_write(request)
+    rune = db.get(AccountRune, rune_id)
+    if rune is None:
+        raise HTTPException(status_code=404)
+    values, errors = _enchantment_form_values(await request.form())
+    enchantment = db.get(RuneEnchantment, values["rune_enchantment_id"]) if values["rune_enchantment_id"] else None
+    if enchantment is None or enchantment.rune_definition_id != rune.rune_definition_id:
+        errors["rune_enchantment_id"] = "The selected enchantment does not belong to this rune."
+    if enchantment and db.scalar(select(AccountRuneEnchantment.id).where(AccountRuneEnchantment.account_rune_id == rune_id, AccountRuneEnchantment.rune_enchantment_id == enchantment.id)):
+        errors["rune_enchantment_id"] = "This enchantment has already been recorded."
+    if errors:
+        return enchantment_review(request, db, rune_id, status_code=422, form_errors=errors, form_values=values)
+    db.add(AccountRuneEnchantment(account_rune_id=rune_id, **values))
+    if rune.enchantment_inventory_status == "unknown":
+        rune.enchantment_inventory_status = "partially_recorded"
+    db.commit()
+    return enchantment_review(request, db, rune_id, flash="Owned enchantment recorded.")
+
+
+@app.put("/runes/{rune_id}/enchantments/{link_id}", response_class=HTMLResponse)
+async def rune_enchantment_update(rune_id: int, link_id: int, request: Request, db: Session = Depends(get_db)):
+    same_origin_write(request)
+    link = db.scalar(select(AccountRuneEnchantment).where(AccountRuneEnchantment.id == link_id, AccountRuneEnchantment.account_rune_id == rune_id))
+    if link is None:
+        raise HTTPException(status_code=404)
+    values, errors = _enchantment_form_values(await request.form())
+    enchantment = db.get(RuneEnchantment, values["rune_enchantment_id"]) if values["rune_enchantment_id"] else None
+    rune = db.get(AccountRune, rune_id)
+    if enchantment is None or enchantment.rune_definition_id != rune.rune_definition_id:
+        errors["rune_enchantment_id"] = "The selected enchantment does not belong to this rune."
+    duplicate = db.scalar(select(AccountRuneEnchantment.id).where(AccountRuneEnchantment.account_rune_id == rune_id, AccountRuneEnchantment.rune_enchantment_id == values["rune_enchantment_id"], AccountRuneEnchantment.id != link_id))
+    if duplicate:
+        errors["rune_enchantment_id"] = "This enchantment has already been recorded."
+    if errors:
+        return enchantment_review(request, db, rune_id, status_code=422, form_errors=errors, form_values=values)
+    for name, value in values.items():
+        setattr(link, name, value)
+    db.commit()
+    return enchantment_review(request, db, rune_id, flash="Owned enchantment updated.")
+
+
+@app.delete("/runes/{rune_id}/enchantments/{link_id}", response_class=HTMLResponse)
+def rune_enchantment_delete(rune_id: int, link_id: int, request: Request, db: Session = Depends(get_db)):
+    same_origin_write(request)
+    link = db.scalar(select(AccountRuneEnchantment).where(AccountRuneEnchantment.id == link_id, AccountRuneEnchantment.account_rune_id == rune_id))
+    if link is None:
+        raise HTTPException(status_code=404)
+    db.delete(link)
+    db.commit()
+    return enchantment_review(request, db, rune_id, flash="Owned enchantment removed.")
+
+
 def catalog_query(category: str, q: str, rarity: str, active: str, verification: str = "", source: str = ""):
     statement = select(RuneDefinition).options(
         joinedload(RuneDefinition.tiers),
@@ -475,7 +709,10 @@ def catalog_detail(definition_id: int, request: Request, db: Session = Depends(g
         .order_by(RuneEvolutionStage.evolution_level, RuneBaseStat.stat_key)
     ).all()
     owned = db.scalar(
-        select(AccountRune).options(joinedload(AccountRune.evolution_stage))
+        select(AccountRune).options(
+            joinedload(AccountRune.evolution_stage),
+            joinedload(AccountRune.enchantment_links).joinedload(AccountRuneEnchantment.rune_enchantment),
+        )
         .where(AccountRune.rune_definition_id == definition.id)
         .order_by(AccountRune.id).limit(1)
     )

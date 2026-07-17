@@ -21,13 +21,15 @@ def test_alembic_upgrade_on_clean_database(tmp_path):
     with sqlite3.connect(database) as connection:
         assert connection.execute("SELECT name FROM heroes").fetchall() == [("Thor",)]
         assert connection.execute("SELECT display_name FROM account_profiles").fetchall() == [("Local Account",)]
-        assert connection.execute("SELECT version_num FROM alembic_version").fetchone()[0] == "20260716_0009"
+        assert connection.execute("SELECT version_num FROM alembic_version").fetchone()[0] == "20260717_0010"
         assert connection.execute("SELECT evolution_level, display_name FROM rune_evolution_stages ORDER BY evolution_level LIMIT 7").fetchall() == [(1, "Normal"), (2, "Fine"), (3, "Rare"), (4, "Epic"), (5, "Epic +1"), (6, "Epic +2"), (7, "Legendary")]
         assert connection.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='rune_base_stats'").fetchone()
         assert connection.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='rune_enchantments'").fetchone()
         assert connection.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='rune_icon_metadata'").fetchone()
         assert connection.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='account_rune_slot_configurations'").fetchone()
         assert connection.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='build_unknown_rune_slots'").fetchone()
+        assert connection.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='account_rune_enchantments'").fetchone()
+        assert connection.execute("SELECT enchantment_inventory_status FROM account_runes").fetchall() == []
 
 
 def test_existing_rune_and_build_association_migration_round_trip(tmp_path):
@@ -55,4 +57,4 @@ def test_existing_rune_and_build_association_migration_round_trip(tmp_path):
     run_alembic(database, "upgrade", "head")
     with sqlite3.connect(database) as connection:
         assert connection.execute("SELECT COUNT(*) FROM account_runes").fetchone()[0] == 1
-        assert connection.execute("SELECT version_num FROM alembic_version").fetchone()[0] == "20260716_0009"
+        assert connection.execute("SELECT version_num FROM alembic_version").fetchone()[0] == "20260717_0010"

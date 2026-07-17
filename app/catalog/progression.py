@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session, joinedload
 
 from app.models import (
     AccountRune,
+    AccountRuneEnchantment,
     BuildRune,
     RuneBaseStat,
     RuneDefinition,
@@ -119,7 +120,11 @@ def progression_context(db: Session) -> dict:
     ).all()
     owned = db.scalars(
         select(AccountRune)
-        .options(joinedload(AccountRune.rune_definition).joinedload(RuneDefinition.tiers), joinedload(AccountRune.evolution_stage))
+        .options(
+            joinedload(AccountRune.rune_definition).joinedload(RuneDefinition.tiers),
+            joinedload(AccountRune.evolution_stage),
+            joinedload(AccountRune.enchantment_links).joinedload(AccountRuneEnchantment.rune_enchantment),
+        )
         .join(AccountRune.rune_definition).order_by(RuneDefinition.slug)
     ).unique().all()
     usage = dict(db.execute(select(BuildRune.account_rune_id, func.count(BuildRune.build_id)).group_by(BuildRune.account_rune_id)).all())
@@ -154,9 +159,25 @@ def progression_context(db: Session) -> dict:
             "next_stage_rune_effect_gain": None if next_row is None else next_row["rune_effect"],
             "upgrade_requirements": current["transition_to_next"],
             "icon_availability": icon_map.get(rune.rune_definition.slug, "missing"),
+            "enchantment_inventory_status": rune.enchantment_inventory_status,
+            "confirmed_active_enchantments": [
+                {"enchantment_key": item.rune_enchantment.source_cell_id, "tier_label": item.rune_enchantment.tier_label}
+                for item in sorted(rune.enchantment_links, key=lambda value: value.rune_enchantment.source_cell_id)
+                if item.active and item.verified
+            ],
+            "unverified_active_enchantments": [
+                {"enchantment_key": item.rune_enchantment.source_cell_id, "tier_label": item.rune_enchantment.tier_label}
+                for item in sorted(rune.enchantment_links, key=lambda value: value.rune_enchantment.source_cell_id)
+                if item.active and not item.verified
+            ],
+            "available_enchantment_references": sorted(
+                item.source_cell_id
+                for item in enchantments
+                if item.rune_definition_id == rune.rune_definition_id
+            ),
         })
     return {
-        "schema_version": 1,
+        "schema_version": 2,
         "catalog_revision": "1848",
         "evolution_stages": [_stage_payload(item) for item in stages],
         "transitions": [{
