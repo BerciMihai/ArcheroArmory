@@ -6818,7 +6818,10 @@
         "stage_key": "legendary",
         "verification_status": "single_source"
       },
-      "enchantment_inventory_status": "unknown",
+      "enchantment_inventory_observed_at": null,
+      "enchantment_inventory_source_capture_reference": null,
+      "enchantment_inventory_status": "not_applicable",
+      "enchantment_inventory_verification_source": null,
       "equipped": true,
       "equipped_slot": "1",
       "icon_availability": "available_local",
@@ -6879,7 +6882,16 @@
       "build_usage_count": 1,
       "canonical_name": "Arrow Rain",
       "category": "Ability",
-      "confirmed_active_enchantments": [],
+      "confirmed_active_enchantments": [
+        {
+          "effect_text": "Main Weapon CRIT DMG+2%",
+          "enchantment_key": "enchantment:Ability:2:Rare",
+          "observed_at": "2026-07-14T00:00:00Z",
+          "source_capture_reference": "screen-recording-2026-07-14",
+          "tier_label": "Rare",
+          "verification_source": "video_confirmed"
+        }
+      ],
       "current_base_stats": [
         {
           "display_name": "MAX HP",
@@ -6916,7 +6928,10 @@
         "stage_key": "legendary",
         "verification_status": "single_source"
       },
-      "enchantment_inventory_status": "unknown",
+      "enchantment_inventory_observed_at": "2026-07-14T00:00:00Z",
+      "enchantment_inventory_source_capture_reference": "screen-recording-2026-07-14",
+      "enchantment_inventory_status": "complete",
+      "enchantment_inventory_verification_source": "video_confirmed",
       "equipped": true,
       "equipped_slot": "2",
       "icon_availability": "available_local",
@@ -6997,7 +7012,10 @@
         "stage_key": "legendary",
         "verification_status": "single_source"
       },
-      "enchantment_inventory_status": "unknown",
+      "enchantment_inventory_observed_at": "2026-07-14T00:00:00Z",
+      "enchantment_inventory_source_capture_reference": "screen-recording-2026-07-14",
+      "enchantment_inventory_status": "confirmed_none",
+      "enchantment_inventory_verification_source": "video_confirmed",
       "equipped": false,
       "equipped_slot": null,
       "icon_availability": "available_local",
@@ -7078,7 +7096,10 @@
         "stage_key": "legendary",
         "verification_status": "single_source"
       },
-      "enchantment_inventory_status": "unknown",
+      "enchantment_inventory_observed_at": "2026-07-14T00:00:00Z",
+      "enchantment_inventory_source_capture_reference": "screen-recording-2026-07-14",
+      "enchantment_inventory_status": "confirmed_none",
+      "enchantment_inventory_verification_source": "video_confirmed",
       "equipped": false,
       "equipped_slot": null,
       "icon_availability": "available_local",
@@ -7159,7 +7180,10 @@
         "stage_key": "legendary",
         "verification_status": "single_source"
       },
-      "enchantment_inventory_status": "unknown",
+      "enchantment_inventory_observed_at": "2026-07-14T00:00:00Z",
+      "enchantment_inventory_source_capture_reference": "screen-recording-2026-07-14",
+      "enchantment_inventory_status": "confirmed_none",
+      "enchantment_inventory_verification_source": "video_confirmed",
       "equipped": false,
       "equipped_slot": null,
       "icon_availability": "available_local",
@@ -7240,7 +7264,10 @@
         "stage_key": "legendary",
         "verification_status": "single_source"
       },
-      "enchantment_inventory_status": "unknown",
+      "enchantment_inventory_observed_at": "2026-07-14T00:00:00Z",
+      "enchantment_inventory_source_capture_reference": "screen-recording-2026-07-14",
+      "enchantment_inventory_status": "confirmed_none",
+      "enchantment_inventory_verification_source": "video_confirmed",
       "equipped": false,
       "equipped_slot": null,
       "icon_availability": "available_local",
@@ -7321,7 +7348,10 @@
         "stage_key": "legendary",
         "verification_status": "single_source"
       },
-      "enchantment_inventory_status": "unknown",
+      "enchantment_inventory_observed_at": "2026-07-14T00:00:00Z",
+      "enchantment_inventory_source_capture_reference": "screen-recording-2026-07-14",
+      "enchantment_inventory_status": "confirmed_none",
+      "enchantment_inventory_verification_source": "video_confirmed",
       "equipped": false,
       "equipped_slot": null,
       "icon_availability": "available_local",
@@ -7402,7 +7432,10 @@
         "stage_key": "legendary",
         "verification_status": "single_source"
       },
-      "enchantment_inventory_status": "unknown",
+      "enchantment_inventory_observed_at": "2026-07-14T00:00:00Z",
+      "enchantment_inventory_source_capture_reference": "screen-recording-2026-07-14",
+      "enchantment_inventory_status": "confirmed_none",
+      "enchantment_inventory_verification_source": "video_confirmed",
       "equipped": false,
       "equipped_slot": null,
       "icon_availability": "available_local",
@@ -7446,7 +7479,16 @@
       "build_usage_count": 1,
       "canonical_name": "Frostshock Seal",
       "category": "Enhancement",
-      "confirmed_active_enchantments": [],
+      "confirmed_active_enchantments": [
+        {
+          "effect_text": "Elemental DMG+160",
+          "enchantment_key": "enchantment:Enhancement:4:Rare",
+          "observed_at": "2026-07-14T00:00:00Z",
+          "source_capture_reference": "screen-recording-2026-07-14",
+          "tier_label": "Rare",
+          "verification_source": "video_confirmed"
+        }
+      ],
       "current_base_stats": [
         {
           "display_name": "ATK PWR",
@@ -7483,7 +7525,10 @@
         "stage_key": "legendary",
         "verification_status": "single_source"
       },
-      "enchantment_inventory_status": "unknown",
+      "enchantment_inventory_observed_at": "2026-07-14T00:00:00Z",
+      "enchantment_inventory_source_capture_reference": "screen-recording-2026-07-14",
+      "enchantment_inventory_status": "complete",
+      "enchantment_inventory_verification_source": "video_confirmed",
       "equipped": true,
       "equipped_slot": "4",
       "icon_availability": "available_local",
@@ -7527,7 +7572,16 @@
       "build_usage_count": 1,
       "canonical_name": "Frostshock Touch",
       "category": "Ability",
-      "confirmed_active_enchantments": [],
+      "confirmed_active_enchantments": [
+        {
+          "effect_text": "Minion DMG REDUC+2%",
+          "enchantment_key": "enchantment:Ability:1:Epic",
+          "observed_at": "2026-07-14T00:00:00Z",
+          "source_capture_reference": "screen-recording-2026-07-14",
+          "tier_label": "Epic",
+          "verification_source": "video_confirmed"
+        }
+      ],
       "current_base_stats": [
         {
           "display_name": "MAX HP",
@@ -7564,7 +7618,10 @@
         "stage_key": "legendary",
         "verification_status": "single_source"
       },
-      "enchantment_inventory_status": "unknown",
+      "enchantment_inventory_observed_at": "2026-07-14T00:00:00Z",
+      "enchantment_inventory_source_capture_reference": "screen-recording-2026-07-14",
+      "enchantment_inventory_status": "complete",
+      "enchantment_inventory_verification_source": "video_confirmed",
       "equipped": true,
       "equipped_slot": "3",
       "icon_availability": "available_local",
@@ -7608,7 +7665,16 @@
       "build_usage_count": 1,
       "canonical_name": "Giant Meteor",
       "category": "Enhancement",
-      "confirmed_active_enchantments": [],
+      "confirmed_active_enchantments": [
+        {
+          "effect_text": "Meteor DMG+160",
+          "enchantment_key": "enchantment:Enhancement:7:Rare",
+          "observed_at": "2026-07-14T00:00:00Z",
+          "source_capture_reference": "screen-recording-2026-07-14",
+          "tier_label": "Rare",
+          "verification_source": "video_confirmed"
+        }
+      ],
       "current_base_stats": [
         {
           "display_name": "ATK PWR",
@@ -7645,7 +7711,10 @@
         "stage_key": "legendary",
         "verification_status": "single_source"
       },
-      "enchantment_inventory_status": "unknown",
+      "enchantment_inventory_observed_at": "2026-07-14T00:00:00Z",
+      "enchantment_inventory_source_capture_reference": "screen-recording-2026-07-14",
+      "enchantment_inventory_status": "complete",
+      "enchantment_inventory_verification_source": "video_confirmed",
       "equipped": true,
       "equipped_slot": "3",
       "icon_availability": "available_local",
@@ -7689,7 +7758,16 @@
       "build_usage_count": 1,
       "canonical_name": "Guardian",
       "category": "Blessing",
-      "confirmed_active_enchantments": [],
+      "confirmed_active_enchantments": [
+        {
+          "effect_text": "ATK PWR+20",
+          "enchantment_key": "enchantment:Blessing:1:Fine",
+          "observed_at": "2026-07-14T00:00:00Z",
+          "source_capture_reference": "screen-recording-2026-07-14",
+          "tier_label": "Fine",
+          "verification_source": "video_confirmed"
+        }
+      ],
       "current_base_stats": [
         {
           "display_name": "ATK PWR",
@@ -7726,7 +7804,10 @@
         "stage_key": "legendary",
         "verification_status": "single_source"
       },
-      "enchantment_inventory_status": "unknown",
+      "enchantment_inventory_observed_at": "2026-07-14T00:00:00Z",
+      "enchantment_inventory_source_capture_reference": "screen-recording-2026-07-14",
+      "enchantment_inventory_status": "complete",
+      "enchantment_inventory_verification_source": "video_confirmed",
       "equipped": true,
       "equipped_slot": "1",
       "icon_availability": "available_local",
@@ -7807,7 +7888,10 @@
         "stage_key": "legendary",
         "verification_status": "single_source"
       },
+      "enchantment_inventory_observed_at": null,
+      "enchantment_inventory_source_capture_reference": null,
       "enchantment_inventory_status": "unknown",
+      "enchantment_inventory_verification_source": null,
       "equipped": false,
       "equipped_slot": null,
       "icon_availability": "available_local",
@@ -7888,7 +7972,10 @@
         "stage_key": "legendary",
         "verification_status": "single_source"
       },
-      "enchantment_inventory_status": "unknown",
+      "enchantment_inventory_observed_at": "2026-07-14T00:00:00Z",
+      "enchantment_inventory_source_capture_reference": "screen-recording-2026-07-14",
+      "enchantment_inventory_status": "confirmed_none",
+      "enchantment_inventory_verification_source": "video_confirmed",
       "equipped": false,
       "equipped_slot": null,
       "icon_availability": "available_local",
@@ -7969,7 +8056,10 @@
         "stage_key": "epic-plus-2",
         "verification_status": "single_source"
       },
+      "enchantment_inventory_observed_at": null,
+      "enchantment_inventory_source_capture_reference": null,
       "enchantment_inventory_status": "unknown",
+      "enchantment_inventory_verification_source": null,
       "equipped": false,
       "equipped_slot": null,
       "icon_availability": "available_local",
@@ -8067,7 +8157,10 @@
         "stage_key": "legendary",
         "verification_status": "single_source"
       },
-      "enchantment_inventory_status": "unknown",
+      "enchantment_inventory_observed_at": "2026-07-14T00:00:00Z",
+      "enchantment_inventory_source_capture_reference": "screen-recording-2026-07-14",
+      "enchantment_inventory_status": "confirmed_none",
+      "enchantment_inventory_verification_source": "video_confirmed",
       "equipped": false,
       "equipped_slot": null,
       "icon_availability": "available_local",
@@ -8148,7 +8241,10 @@
         "stage_key": "legendary",
         "verification_status": "single_source"
       },
+      "enchantment_inventory_observed_at": null,
+      "enchantment_inventory_source_capture_reference": null,
       "enchantment_inventory_status": "unknown",
+      "enchantment_inventory_verification_source": null,
       "equipped": false,
       "equipped_slot": null,
       "icon_availability": "available_local",
@@ -8229,7 +8325,10 @@
         "stage_key": "legendary",
         "verification_status": "single_source"
       },
-      "enchantment_inventory_status": "unknown",
+      "enchantment_inventory_observed_at": "2026-07-14T00:00:00Z",
+      "enchantment_inventory_source_capture_reference": "screen-recording-2026-07-14",
+      "enchantment_inventory_status": "confirmed_none",
+      "enchantment_inventory_verification_source": "video_confirmed",
       "equipped": false,
       "equipped_slot": null,
       "icon_availability": "available_local",
@@ -8286,7 +8385,10 @@
         "stage_key": "epic-plus-2",
         "verification_status": "single_source"
       },
-      "enchantment_inventory_status": "unknown",
+      "enchantment_inventory_observed_at": null,
+      "enchantment_inventory_source_capture_reference": null,
+      "enchantment_inventory_status": "not_applicable",
+      "enchantment_inventory_verification_source": null,
       "equipped": true,
       "equipped_slot": "2",
       "icon_availability": "available_local",
@@ -8384,7 +8486,10 @@
         "stage_key": "epic-plus-2",
         "verification_status": "single_source"
       },
+      "enchantment_inventory_observed_at": null,
+      "enchantment_inventory_source_capture_reference": null,
       "enchantment_inventory_status": "unknown",
+      "enchantment_inventory_verification_source": null,
       "equipped": false,
       "equipped_slot": null,
       "icon_availability": "available_local",
@@ -8482,7 +8587,10 @@
         "stage_key": "epic-plus-2",
         "verification_status": "single_source"
       },
+      "enchantment_inventory_observed_at": null,
+      "enchantment_inventory_source_capture_reference": null,
       "enchantment_inventory_status": "unknown",
+      "enchantment_inventory_verification_source": null,
       "equipped": false,
       "equipped_slot": null,
       "icon_availability": "available_local",
@@ -8543,7 +8651,16 @@
       "build_usage_count": 1,
       "canonical_name": "Revive",
       "category": "Blessing",
-      "confirmed_active_enchantments": [],
+      "confirmed_active_enchantments": [
+        {
+          "effect_text": "Max HP+160",
+          "enchantment_key": "enchantment:Blessing:1:Rare",
+          "observed_at": "2026-07-14T00:00:00Z",
+          "source_capture_reference": "screen-recording-2026-07-14",
+          "tier_label": "Rare",
+          "verification_source": "video_confirmed"
+        }
+      ],
       "current_base_stats": [
         {
           "display_name": "ATK PWR",
@@ -8580,7 +8697,10 @@
         "stage_key": "epic-plus-2",
         "verification_status": "single_source"
       },
-      "enchantment_inventory_status": "unknown",
+      "enchantment_inventory_observed_at": "2026-07-14T00:00:00Z",
+      "enchantment_inventory_source_capture_reference": "screen-recording-2026-07-14",
+      "enchantment_inventory_status": "complete",
+      "enchantment_inventory_verification_source": "video_confirmed",
       "equipped": true,
       "equipped_slot": "2",
       "icon_availability": "available_local",
@@ -8678,7 +8798,10 @@
         "stage_key": "legendary",
         "verification_status": "single_source"
       },
-      "enchantment_inventory_status": "unknown",
+      "enchantment_inventory_observed_at": "2026-07-14T00:00:00Z",
+      "enchantment_inventory_source_capture_reference": "screen-recording-2026-07-14",
+      "enchantment_inventory_status": "confirmed_none",
+      "enchantment_inventory_verification_source": "video_confirmed",
       "equipped": false,
       "equipped_slot": null,
       "icon_availability": "available_local",
@@ -8722,7 +8845,16 @@
       "build_usage_count": 1,
       "canonical_name": "Ring of Agony",
       "category": "Ability",
-      "confirmed_active_enchantments": [],
+      "confirmed_active_enchantments": [
+        {
+          "effect_text": "Circle CRIT DMG+2%",
+          "enchantment_key": "enchantment:Ability:5:Rare",
+          "observed_at": "2026-07-14T00:00:00Z",
+          "source_capture_reference": "screen-recording-2026-07-14",
+          "tier_label": "Rare",
+          "verification_source": "video_confirmed"
+        }
+      ],
       "current_base_stats": [
         {
           "display_name": "MAX HP",
@@ -8759,7 +8891,10 @@
         "stage_key": "legendary",
         "verification_status": "single_source"
       },
-      "enchantment_inventory_status": "unknown",
+      "enchantment_inventory_observed_at": "2026-07-14T00:00:00Z",
+      "enchantment_inventory_source_capture_reference": "screen-recording-2026-07-14",
+      "enchantment_inventory_status": "complete",
+      "enchantment_inventory_verification_source": "video_confirmed",
       "equipped": true,
       "equipped_slot": "4",
       "icon_availability": "available_local",
@@ -8823,7 +8958,10 @@
         "stage_key": "legendary-plus-1",
         "verification_status": "single_source"
       },
-      "enchantment_inventory_status": "unknown",
+      "enchantment_inventory_observed_at": "2026-07-14T00:00:00Z",
+      "enchantment_inventory_source_capture_reference": "screen-recording-2026-07-14",
+      "enchantment_inventory_status": "confirmed_none",
+      "enchantment_inventory_verification_source": "video_confirmed",
       "equipped": false,
       "equipped_slot": null,
       "icon_availability": "available_local",
@@ -8904,7 +9042,10 @@
         "stage_key": "legendary",
         "verification_status": "single_source"
       },
-      "enchantment_inventory_status": "unknown",
+      "enchantment_inventory_observed_at": "2026-07-14T00:00:00Z",
+      "enchantment_inventory_source_capture_reference": "screen-recording-2026-07-14",
+      "enchantment_inventory_status": "confirmed_none",
+      "enchantment_inventory_verification_source": "video_confirmed",
       "equipped": false,
       "equipped_slot": null,
       "icon_availability": "available_local",
@@ -8948,7 +9089,16 @@
       "build_usage_count": 1,
       "canonical_name": "Sharp Arrow",
       "category": "Enhancement",
-      "confirmed_active_enchantments": [],
+      "confirmed_active_enchantments": [
+        {
+          "effect_text": "Main Weapon DMG+80",
+          "enchantment_key": "enchantment:Enhancement:2:Fine",
+          "observed_at": "2026-07-14T00:00:00Z",
+          "source_capture_reference": "screen-recording-2026-07-14",
+          "tier_label": "Fine",
+          "verification_source": "video_confirmed"
+        }
+      ],
       "current_base_stats": [
         {
           "display_name": "ATK PWR",
@@ -8985,7 +9135,10 @@
         "stage_key": "legendary",
         "verification_status": "single_source"
       },
-      "enchantment_inventory_status": "unknown",
+      "enchantment_inventory_observed_at": "2026-07-14T00:00:00Z",
+      "enchantment_inventory_source_capture_reference": "screen-recording-2026-07-14",
+      "enchantment_inventory_status": "complete",
+      "enchantment_inventory_verification_source": "video_confirmed",
       "equipped": true,
       "equipped_slot": "2",
       "icon_availability": "available_local",
@@ -9029,7 +9182,16 @@
       "build_usage_count": 1,
       "canonical_name": "Spin SPD Up",
       "category": "Enhancement",
-      "confirmed_active_enchantments": [],
+      "confirmed_active_enchantments": [
+        {
+          "effect_text": "ATK PWR+20",
+          "enchantment_key": "enchantment:Enhancement:1:Fine",
+          "observed_at": "2026-07-14T00:00:00Z",
+          "source_capture_reference": "screen-recording-2026-07-14",
+          "tier_label": "Fine",
+          "verification_source": "video_confirmed"
+        }
+      ],
       "current_base_stats": [
         {
           "display_name": "ATK PWR",
@@ -9066,7 +9228,10 @@
         "stage_key": "legendary",
         "verification_status": "single_source"
       },
-      "enchantment_inventory_status": "unknown",
+      "enchantment_inventory_observed_at": "2026-07-14T00:00:00Z",
+      "enchantment_inventory_source_capture_reference": "screen-recording-2026-07-14",
+      "enchantment_inventory_status": "complete",
+      "enchantment_inventory_verification_source": "video_confirmed",
       "equipped": true,
       "equipped_slot": "1",
       "icon_availability": "available_local",
@@ -9140,7 +9305,10 @@
         "stage_key": "rare",
         "verification_status": "single_source"
       },
-      "enchantment_inventory_status": "unknown",
+      "enchantment_inventory_observed_at": null,
+      "enchantment_inventory_source_capture_reference": null,
+      "enchantment_inventory_status": "not_applicable",
+      "enchantment_inventory_verification_source": null,
       "equipped": false,
       "equipped_slot": null,
       "icon_availability": "available_local",
@@ -9238,7 +9406,10 @@
         "stage_key": "legendary",
         "verification_status": "single_source"
       },
-      "enchantment_inventory_status": "unknown",
+      "enchantment_inventory_observed_at": "2026-07-14T00:00:00Z",
+      "enchantment_inventory_source_capture_reference": "screen-recording-2026-07-14",
+      "enchantment_inventory_status": "confirmed_none",
+      "enchantment_inventory_verification_source": "video_confirmed",
       "equipped": false,
       "equipped_slot": null,
       "icon_availability": "available_local",
@@ -9319,7 +9490,10 @@
         "stage_key": "legendary",
         "verification_status": "single_source"
       },
-      "enchantment_inventory_status": "unknown",
+      "enchantment_inventory_observed_at": "2026-07-14T00:00:00Z",
+      "enchantment_inventory_source_capture_reference": "screen-recording-2026-07-14",
+      "enchantment_inventory_status": "confirmed_none",
+      "enchantment_inventory_verification_source": "video_confirmed",
       "equipped": false,
       "equipped_slot": null,
       "icon_availability": "available_local",
@@ -9393,7 +9567,10 @@
         "stage_key": "rare",
         "verification_status": "single_source"
       },
-      "enchantment_inventory_status": "unknown",
+      "enchantment_inventory_observed_at": null,
+      "enchantment_inventory_source_capture_reference": null,
+      "enchantment_inventory_status": "not_applicable",
+      "enchantment_inventory_verification_source": null,
       "equipped": false,
       "equipped_slot": null,
       "icon_availability": "available_local",
@@ -9491,7 +9668,10 @@
         "stage_key": "legendary",
         "verification_status": "single_source"
       },
+      "enchantment_inventory_observed_at": null,
+      "enchantment_inventory_source_capture_reference": null,
       "enchantment_inventory_status": "unknown",
+      "enchantment_inventory_verification_source": null,
       "equipped": true,
       "equipped_slot": "1",
       "icon_availability": "available_local",
@@ -9572,7 +9752,10 @@
         "stage_key": "legendary",
         "verification_status": "single_source"
       },
-      "enchantment_inventory_status": "unknown",
+      "enchantment_inventory_observed_at": "2026-07-14T00:00:00Z",
+      "enchantment_inventory_source_capture_reference": "screen-recording-2026-07-14",
+      "enchantment_inventory_status": "confirmed_none",
+      "enchantment_inventory_verification_source": "video_confirmed",
       "equipped": false,
       "equipped_slot": null,
       "icon_availability": "available_local",
@@ -9653,7 +9836,10 @@
         "stage_key": "legendary",
         "verification_status": "single_source"
       },
-      "enchantment_inventory_status": "unknown",
+      "enchantment_inventory_observed_at": "2026-07-14T00:00:00Z",
+      "enchantment_inventory_source_capture_reference": "screen-recording-2026-07-14",
+      "enchantment_inventory_status": "confirmed_none",
+      "enchantment_inventory_verification_source": "video_confirmed",
       "equipped": false,
       "equipped_slot": null,
       "icon_availability": "available_local",
@@ -9734,7 +9920,10 @@
         "stage_key": "legendary",
         "verification_status": "single_source"
       },
-      "enchantment_inventory_status": "unknown",
+      "enchantment_inventory_observed_at": "2026-07-14T00:00:00Z",
+      "enchantment_inventory_source_capture_reference": "screen-recording-2026-07-14",
+      "enchantment_inventory_status": "confirmed_none",
+      "enchantment_inventory_verification_source": "video_confirmed",
       "equipped": false,
       "equipped_slot": null,
       "icon_availability": "available_local",
@@ -9808,7 +9997,10 @@
         "stage_key": "epic",
         "verification_status": "single_source"
       },
-      "enchantment_inventory_status": "unknown",
+      "enchantment_inventory_observed_at": null,
+      "enchantment_inventory_source_capture_reference": null,
+      "enchantment_inventory_status": "not_applicable",
+      "enchantment_inventory_verification_source": null,
       "equipped": false,
       "equipped_slot": null,
       "icon_availability": "available_local",
@@ -9889,7 +10081,10 @@
         "stage_key": "legendary",
         "verification_status": "single_source"
       },
-      "enchantment_inventory_status": "unknown",
+      "enchantment_inventory_observed_at": "2026-07-14T00:00:00Z",
+      "enchantment_inventory_source_capture_reference": "screen-recording-2026-07-14",
+      "enchantment_inventory_status": "confirmed_none",
+      "enchantment_inventory_verification_source": "video_confirmed",
       "equipped": false,
       "equipped_slot": null,
       "icon_availability": "available_local",
@@ -16709,7 +16904,7 @@
       "verification_status": "single_source"
     }
   ],
-  "schema_version": 2,
+  "schema_version": 3,
   "transitions": [
     {
       "from_stage_key": "normal",

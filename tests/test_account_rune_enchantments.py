@@ -86,7 +86,7 @@ def test_valid_association_and_foreign_rune_enchantment_rejected(db_session):
         verified=True,
         verification_source="manual_entry",
     ))
-    with pytest.raises(ValueError, match="same rune definition"):
+    with pytest.raises(ValueError, match="account rune or its category"):
         db_session.commit()
     db_session.rollback()
 
@@ -175,7 +175,9 @@ def test_build_exports_use_only_active_verified_and_warn_for_unknown(db_session)
     assert len(exported["unverified_active_enchantments"]) == 1
     library = create_build_library(db_session)
     build = next(item for item in library["builds"] if item["name"] == "Enchantment build")
-    assert build["enchantment_inventory_warning"] == "Rune enchantment inventory incomplete"
+    assert build["enchantment_inventory_warning"] == (
+        "1 equipped enchantable rune still has unknown enchantment status: First Rune."
+    )
 
 
 def test_snapshot_round_trip_and_v4_backwards_compatibility(db_session):
@@ -193,7 +195,9 @@ def test_snapshot_round_trip_and_v4_backwards_compatibility(db_session):
     item = next(value for value in payload["account_runes"] if value["rune_slug"] == "first-rune")
     assert item["enchantment_inventory_status"] == "complete"
     assert item["confirmed_active_enchantments"][0]["enchantment_key"] == first_enchantment.source_cell_id
-    assert "source_capture_reference" not in json.dumps(payload)
+    rendered = json.dumps(payload)
+    assert "C:\\\\Users\\\\" not in rendered
+    assert "/Users/" not in rendered
     import_snapshot(db_session, payload)
     restored = db_session.scalar(select(AccountRuneEnchantment))
     assert restored.active and restored.verified
@@ -203,5 +207,5 @@ def test_snapshot_round_trip_and_v4_backwards_compatibility(db_session):
         for key in ("enchantment_inventory_status", "confirmed_active_enchantments", "unverified_active_enchantments"):
             rune.pop(key)
     upgraded = validate_snapshot(old)
-    assert upgraded["schema_version"] == 5
+    assert upgraded["schema_version"] == 6
     assert all(rune["enchantment_inventory_status"] == "unknown" for rune in upgraded["account_runes"])

@@ -1,5 +1,5 @@
 {
-  "schema_version": 4,
+  "schema_version": 5,
   "account": {
     "display_name": "Boszmeg",
     "power": 1050000,
@@ -552,7 +552,10 @@
           "source_name": "Dragonflight Sword"
         }
       ],
-      "enchantment_inventory_status": "unknown",
+      "enchantment_inventory_status": "confirmed_none",
+      "enchantment_inventory_verification_source": "video_confirmed",
+      "enchantment_inventory_source_capture_reference": "screen-recording-2026-07-14",
+      "enchantment_inventory_observed_at": "2026-07-14T00:00:00Z",
       "confirmed_active_enchantments": [],
       "unverified_active_enchantments": [],
       "available_enchantment_references": [
@@ -1110,7 +1113,10 @@
           "source_name": "Flamenox Seal"
         }
       ],
-      "enchantment_inventory_status": "unknown",
+      "enchantment_inventory_status": "confirmed_none",
+      "enchantment_inventory_verification_source": "video_confirmed",
+      "enchantment_inventory_source_capture_reference": "screen-recording-2026-07-14",
+      "enchantment_inventory_observed_at": "2026-07-14T00:00:00Z",
       "confirmed_active_enchantments": [],
       "unverified_active_enchantments": [],
       "available_enchantment_references": [
@@ -1670,8 +1676,21 @@
           "source_name": "Frostshock Seal"
         }
       ],
-      "enchantment_inventory_status": "unknown",
-      "confirmed_active_enchantments": [],
+      "enchantment_inventory_status": "complete",
+      "enchantment_inventory_verification_source": "video_confirmed",
+      "enchantment_inventory_source_capture_reference": "screen-recording-2026-07-14",
+      "enchantment_inventory_observed_at": "2026-07-14T00:00:00Z",
+      "confirmed_active_enchantments": [
+        {
+          "enchantment_key": "enchantment:Enhancement:4:Rare",
+          "tier_label": "Rare",
+          "effect_text": "Elemental DMG+160",
+          "slot_index": null,
+          "verification_source": "video_confirmed",
+          "source_capture_reference": "screen-recording-2026-07-14",
+          "observed_at": "2026-07-14T00:00:00Z"
+        }
+      ],
       "unverified_active_enchantments": [],
       "available_enchantment_references": [
         {
@@ -2230,8 +2249,21 @@
           "source_name": "Giant Meteor"
         }
       ],
-      "enchantment_inventory_status": "unknown",
-      "confirmed_active_enchantments": [],
+      "enchantment_inventory_status": "complete",
+      "enchantment_inventory_verification_source": "video_confirmed",
+      "enchantment_inventory_source_capture_reference": "screen-recording-2026-07-14",
+      "enchantment_inventory_observed_at": "2026-07-14T00:00:00Z",
+      "confirmed_active_enchantments": [
+        {
+          "enchantment_key": "enchantment:Enhancement:7:Rare",
+          "tier_label": "Rare",
+          "effect_text": "Meteor DMG+160",
+          "slot_index": null,
+          "verification_source": "video_confirmed",
+          "source_capture_reference": "screen-recording-2026-07-14",
+          "observed_at": "2026-07-14T00:00:00Z"
+        }
+      ],
       "unverified_active_enchantments": [],
       "available_enchantment_references": [
         {
@@ -2798,7 +2830,10 @@
           "source_name": "Potion Magnet"
         }
       ],
-      "enchantment_inventory_status": "unknown",
+      "enchantment_inventory_status": "confirmed_none",
+      "enchantment_inventory_verification_source": "video_confirmed",
+      "enchantment_inventory_source_capture_reference": "screen-recording-2026-07-14",
+      "enchantment_inventory_observed_at": "2026-07-14T00:00:00Z",
       "confirmed_active_enchantments": [],
       "unverified_active_enchantments": [],
       "available_enchantment_references": [
@@ -3356,7 +3391,10 @@
           "source_name": "Ricochet Strike"
         }
       ],
-      "enchantment_inventory_status": "unknown",
+      "enchantment_inventory_status": "confirmed_none",
+      "enchantment_inventory_verification_source": "video_confirmed",
+      "enchantment_inventory_source_capture_reference": "screen-recording-2026-07-14",
+      "enchantment_inventory_observed_at": "2026-07-14T00:00:00Z",
       "confirmed_active_enchantments": [],
       "unverified_active_enchantments": [],
       "available_enchantment_references": [
@@ -3885,7 +3923,10 @@
           "source_name": "Rootguard"
         }
       ],
-      "enchantment_inventory_status": "unknown",
+      "enchantment_inventory_status": "confirmed_none",
+      "enchantment_inventory_verification_source": "video_confirmed",
+      "enchantment_inventory_source_capture_reference": "screen-recording-2026-07-14",
+      "enchantment_inventory_observed_at": "2026-07-14T00:00:00Z",
       "confirmed_active_enchantments": [],
       "unverified_active_enchantments": [],
       "available_enchantment_references": [
@@ -4443,7 +4484,10 @@
           "source_name": "Sawblade Circle"
         }
       ],
-      "enchantment_inventory_status": "unknown",
+      "enchantment_inventory_status": "confirmed_none",
+      "enchantment_inventory_verification_source": "video_confirmed",
+      "enchantment_inventory_source_capture_reference": "screen-recording-2026-07-14",
+      "enchantment_inventory_observed_at": "2026-07-14T00:00:00Z",
       "confirmed_active_enchantments": [],
       "unverified_active_enchantments": [],
       "available_enchantment_references": [
@@ -5001,8 +5045,21 @@
           "source_name": "Sharp Arrow"
         }
       ],
-      "enchantment_inventory_status": "unknown",
-      "confirmed_active_enchantments": [],
+      "enchantment_inventory_status": "complete",
+      "enchantment_inventory_verification_source": "video_confirmed",
+      "enchantment_inventory_source_capture_reference": "screen-recording-2026-07-14",
+      "enchantment_inventory_observed_at": "2026-07-14T00:00:00Z",
+      "confirmed_active_enchantments": [
+        {
+          "enchantment_key": "enchantment:Enhancement:2:Fine",
+          "tier_label": "Fine",
+          "effect_text": "Main Weapon DMG+80",
+          "slot_index": null,
+          "verification_source": "video_confirmed",
+          "source_capture_reference": "screen-recording-2026-07-14",
+          "observed_at": "2026-07-14T00:00:00Z"
+        }
+      ],
       "unverified_active_enchantments": [],
       "available_enchantment_references": [
         {
@@ -5559,8 +5616,21 @@
           "source_name": "Spin SPD Up"
         }
       ],
-      "enchantment_inventory_status": "unknown",
-      "confirmed_active_enchantments": [],
+      "enchantment_inventory_status": "complete",
+      "enchantment_inventory_verification_source": "video_confirmed",
+      "enchantment_inventory_source_capture_reference": "screen-recording-2026-07-14",
+      "enchantment_inventory_observed_at": "2026-07-14T00:00:00Z",
+      "confirmed_active_enchantments": [
+        {
+          "enchantment_key": "enchantment:Enhancement:1:Fine",
+          "tier_label": "Fine",
+          "effect_text": "ATK PWR+20",
+          "slot_index": null,
+          "verification_source": "video_confirmed",
+          "source_capture_reference": "screen-recording-2026-07-14",
+          "observed_at": "2026-07-14T00:00:00Z"
+        }
+      ],
       "unverified_active_enchantments": [],
       "available_enchantment_references": [
         {
@@ -6119,7 +6189,10 @@
           "source_name": "Sprite Link"
         }
       ],
-      "enchantment_inventory_status": "unknown",
+      "enchantment_inventory_status": "confirmed_none",
+      "enchantment_inventory_verification_source": "video_confirmed",
+      "enchantment_inventory_source_capture_reference": "screen-recording-2026-07-14",
+      "enchantment_inventory_observed_at": "2026-07-14T00:00:00Z",
       "confirmed_active_enchantments": [],
       "unverified_active_enchantments": [],
       "available_enchantment_references": [
@@ -6687,7 +6760,10 @@
           "source_name": "Sprite Multishot"
         }
       ],
-      "enchantment_inventory_status": "unknown",
+      "enchantment_inventory_status": "confirmed_none",
+      "enchantment_inventory_verification_source": "video_confirmed",
+      "enchantment_inventory_source_capture_reference": "screen-recording-2026-07-14",
+      "enchantment_inventory_observed_at": "2026-07-14T00:00:00Z",
       "confirmed_active_enchantments": [],
       "unverified_active_enchantments": [],
       "available_enchantment_references": [
@@ -7245,7 +7321,10 @@
           "source_name": "Vine Bind"
         }
       ],
-      "enchantment_inventory_status": "unknown",
+      "enchantment_inventory_status": "confirmed_none",
+      "enchantment_inventory_verification_source": "video_confirmed",
+      "enchantment_inventory_source_capture_reference": "screen-recording-2026-07-14",
+      "enchantment_inventory_observed_at": "2026-07-14T00:00:00Z",
       "confirmed_active_enchantments": [],
       "unverified_active_enchantments": [],
       "available_enchantment_references": [
@@ -7803,8 +7882,21 @@
           "source_name": "Arrow Rain"
         }
       ],
-      "enchantment_inventory_status": "unknown",
-      "confirmed_active_enchantments": [],
+      "enchantment_inventory_status": "complete",
+      "enchantment_inventory_verification_source": "video_confirmed",
+      "enchantment_inventory_source_capture_reference": "screen-recording-2026-07-14",
+      "enchantment_inventory_observed_at": "2026-07-14T00:00:00Z",
+      "confirmed_active_enchantments": [
+        {
+          "enchantment_key": "enchantment:Ability:2:Rare",
+          "tier_label": "Rare",
+          "effect_text": "Main Weapon CRIT DMG+2%",
+          "slot_index": null,
+          "verification_source": "video_confirmed",
+          "source_capture_reference": "screen-recording-2026-07-14",
+          "observed_at": "2026-07-14T00:00:00Z"
+        }
+      ],
       "unverified_active_enchantments": [],
       "available_enchantment_references": [
         {
@@ -8361,7 +8453,10 @@
           "source_name": "Circle"
         }
       ],
-      "enchantment_inventory_status": "unknown",
+      "enchantment_inventory_status": "confirmed_none",
+      "enchantment_inventory_verification_source": "video_confirmed",
+      "enchantment_inventory_source_capture_reference": "screen-recording-2026-07-14",
+      "enchantment_inventory_observed_at": "2026-07-14T00:00:00Z",
       "confirmed_active_enchantments": [],
       "unverified_active_enchantments": [],
       "available_enchantment_references": [
@@ -8919,7 +9014,10 @@
           "source_name": "Equinox Bloom"
         }
       ],
-      "enchantment_inventory_status": "unknown",
+      "enchantment_inventory_status": "confirmed_none",
+      "enchantment_inventory_verification_source": "video_confirmed",
+      "enchantment_inventory_source_capture_reference": "screen-recording-2026-07-14",
+      "enchantment_inventory_observed_at": "2026-07-14T00:00:00Z",
       "confirmed_active_enchantments": [],
       "unverified_active_enchantments": [],
       "available_enchantment_references": [
@@ -9477,7 +9575,10 @@
           "source_name": "Flamenox Touch"
         }
       ],
-      "enchantment_inventory_status": "unknown",
+      "enchantment_inventory_status": "confirmed_none",
+      "enchantment_inventory_verification_source": "video_confirmed",
+      "enchantment_inventory_source_capture_reference": "screen-recording-2026-07-14",
+      "enchantment_inventory_observed_at": "2026-07-14T00:00:00Z",
       "confirmed_active_enchantments": [],
       "unverified_active_enchantments": [],
       "available_enchantment_references": [
@@ -10037,8 +10138,21 @@
           "source_name": "Frostshock Touch"
         }
       ],
-      "enchantment_inventory_status": "unknown",
-      "confirmed_active_enchantments": [],
+      "enchantment_inventory_status": "complete",
+      "enchantment_inventory_verification_source": "video_confirmed",
+      "enchantment_inventory_source_capture_reference": "screen-recording-2026-07-14",
+      "enchantment_inventory_observed_at": "2026-07-14T00:00:00Z",
+      "confirmed_active_enchantments": [
+        {
+          "enchantment_key": "enchantment:Ability:1:Epic",
+          "tier_label": "Epic",
+          "effect_text": "Minion DMG REDUC+2%",
+          "slot_index": null,
+          "verification_source": "video_confirmed",
+          "source_capture_reference": "screen-recording-2026-07-14",
+          "observed_at": "2026-07-14T00:00:00Z"
+        }
+      ],
       "unverified_active_enchantments": [],
       "available_enchantment_references": [
         {
@@ -10598,6 +10712,9 @@
         }
       ],
       "enchantment_inventory_status": "unknown",
+      "enchantment_inventory_verification_source": null,
+      "enchantment_inventory_source_capture_reference": null,
+      "enchantment_inventory_observed_at": null,
       "confirmed_active_enchantments": [],
       "unverified_active_enchantments": [],
       "available_enchantment_references": [
@@ -11155,7 +11272,10 @@
           "source_name": "Melee Sprite"
         }
       ],
-      "enchantment_inventory_status": "unknown",
+      "enchantment_inventory_status": "confirmed_none",
+      "enchantment_inventory_verification_source": "video_confirmed",
+      "enchantment_inventory_source_capture_reference": "screen-recording-2026-07-14",
+      "enchantment_inventory_observed_at": "2026-07-14T00:00:00Z",
       "confirmed_active_enchantments": [],
       "unverified_active_enchantments": [],
       "available_enchantment_references": [
@@ -11714,6 +11834,9 @@
         }
       ],
       "enchantment_inventory_status": "unknown",
+      "enchantment_inventory_verification_source": null,
+      "enchantment_inventory_source_capture_reference": null,
+      "enchantment_inventory_observed_at": null,
       "confirmed_active_enchantments": [],
       "unverified_active_enchantments": [],
       "available_enchantment_references": [
@@ -12271,8 +12394,21 @@
           "source_name": "Ring of Agony"
         }
       ],
-      "enchantment_inventory_status": "unknown",
-      "confirmed_active_enchantments": [],
+      "enchantment_inventory_status": "complete",
+      "enchantment_inventory_verification_source": "video_confirmed",
+      "enchantment_inventory_source_capture_reference": "screen-recording-2026-07-14",
+      "enchantment_inventory_observed_at": "2026-07-14T00:00:00Z",
+      "confirmed_active_enchantments": [
+        {
+          "enchantment_key": "enchantment:Ability:5:Rare",
+          "tier_label": "Rare",
+          "effect_text": "Circle CRIT DMG+2%",
+          "slot_index": null,
+          "verification_source": "video_confirmed",
+          "source_capture_reference": "screen-recording-2026-07-14",
+          "observed_at": "2026-07-14T00:00:00Z"
+        }
+      ],
       "unverified_active_enchantments": [],
       "available_enchantment_references": [
         {
@@ -12830,6 +12966,9 @@
         }
       ],
       "enchantment_inventory_status": "unknown",
+      "enchantment_inventory_verification_source": null,
+      "enchantment_inventory_source_capture_reference": null,
+      "enchantment_inventory_observed_at": null,
       "confirmed_active_enchantments": [],
       "unverified_active_enchantments": [],
       "available_enchantment_references": [
@@ -13387,7 +13526,10 @@
           "source_name": "Star of Time"
         }
       ],
-      "enchantment_inventory_status": "unknown",
+      "enchantment_inventory_status": "confirmed_none",
+      "enchantment_inventory_verification_source": "video_confirmed",
+      "enchantment_inventory_source_capture_reference": "screen-recording-2026-07-14",
+      "enchantment_inventory_observed_at": "2026-07-14T00:00:00Z",
       "confirmed_active_enchantments": [],
       "unverified_active_enchantments": [],
       "available_enchantment_references": [
@@ -13945,7 +14087,10 @@
           "source_name": "Strike Potion"
         }
       ],
-      "enchantment_inventory_status": "unknown",
+      "enchantment_inventory_status": "confirmed_none",
+      "enchantment_inventory_verification_source": "video_confirmed",
+      "enchantment_inventory_source_capture_reference": "screen-recording-2026-07-14",
+      "enchantment_inventory_observed_at": "2026-07-14T00:00:00Z",
       "confirmed_active_enchantments": [],
       "unverified_active_enchantments": [],
       "available_enchantment_references": [
@@ -14503,7 +14648,10 @@
           "source_name": "Sword of Time"
         }
       ],
-      "enchantment_inventory_status": "unknown",
+      "enchantment_inventory_status": "confirmed_none",
+      "enchantment_inventory_verification_source": "video_confirmed",
+      "enchantment_inventory_source_capture_reference": "screen-recording-2026-07-14",
+      "enchantment_inventory_observed_at": "2026-07-14T00:00:00Z",
       "confirmed_active_enchantments": [],
       "unverified_active_enchantments": [],
       "available_enchantment_references": [
@@ -15211,7 +15359,10 @@
           "source_name": "Devil Pact"
         }
       ],
-      "enchantment_inventory_status": "unknown",
+      "enchantment_inventory_status": "confirmed_none",
+      "enchantment_inventory_verification_source": "video_confirmed",
+      "enchantment_inventory_source_capture_reference": "screen-recording-2026-07-14",
+      "enchantment_inventory_observed_at": "2026-07-14T00:00:00Z",
       "confirmed_active_enchantments": [],
       "unverified_active_enchantments": [],
       "available_enchantment_references": [
@@ -15919,8 +16070,21 @@
           "source_name": "Guardian"
         }
       ],
-      "enchantment_inventory_status": "unknown",
-      "confirmed_active_enchantments": [],
+      "enchantment_inventory_status": "complete",
+      "enchantment_inventory_verification_source": "video_confirmed",
+      "enchantment_inventory_source_capture_reference": "screen-recording-2026-07-14",
+      "enchantment_inventory_observed_at": "2026-07-14T00:00:00Z",
+      "confirmed_active_enchantments": [
+        {
+          "enchantment_key": "enchantment:Blessing:1:Fine",
+          "tier_label": "Fine",
+          "effect_text": "ATK PWR+20",
+          "slot_index": null,
+          "verification_source": "video_confirmed",
+          "source_capture_reference": "screen-recording-2026-07-14",
+          "observed_at": "2026-07-14T00:00:00Z"
+        }
+      ],
       "unverified_active_enchantments": [],
       "available_enchantment_references": [
         {
@@ -16627,7 +16791,10 @@
           "source_name": "Intelligence"
         }
       ],
-      "enchantment_inventory_status": "unknown",
+      "enchantment_inventory_status": "confirmed_none",
+      "enchantment_inventory_verification_source": "video_confirmed",
+      "enchantment_inventory_source_capture_reference": "screen-recording-2026-07-14",
+      "enchantment_inventory_observed_at": "2026-07-14T00:00:00Z",
       "confirmed_active_enchantments": [],
       "unverified_active_enchantments": [],
       "available_enchantment_references": [
@@ -17339,6 +17506,9 @@
         }
       ],
       "enchantment_inventory_status": "unknown",
+      "enchantment_inventory_verification_source": null,
+      "enchantment_inventory_source_capture_reference": null,
+      "enchantment_inventory_observed_at": null,
       "confirmed_active_enchantments": [],
       "unverified_active_enchantments": [],
       "available_enchantment_references": [
@@ -18050,6 +18220,9 @@
         }
       ],
       "enchantment_inventory_status": "unknown",
+      "enchantment_inventory_verification_source": null,
+      "enchantment_inventory_source_capture_reference": null,
+      "enchantment_inventory_observed_at": null,
       "confirmed_active_enchantments": [],
       "unverified_active_enchantments": [],
       "available_enchantment_references": [
@@ -18761,6 +18934,9 @@
         }
       ],
       "enchantment_inventory_status": "unknown",
+      "enchantment_inventory_verification_source": null,
+      "enchantment_inventory_source_capture_reference": null,
+      "enchantment_inventory_observed_at": null,
       "confirmed_active_enchantments": [],
       "unverified_active_enchantments": [],
       "available_enchantment_references": [
@@ -19471,8 +19647,21 @@
           "source_name": "Revive"
         }
       ],
-      "enchantment_inventory_status": "unknown",
-      "confirmed_active_enchantments": [],
+      "enchantment_inventory_status": "complete",
+      "enchantment_inventory_verification_source": "video_confirmed",
+      "enchantment_inventory_source_capture_reference": "screen-recording-2026-07-14",
+      "enchantment_inventory_observed_at": "2026-07-14T00:00:00Z",
+      "confirmed_active_enchantments": [
+        {
+          "enchantment_key": "enchantment:Blessing:1:Rare",
+          "tier_label": "Rare",
+          "effect_text": "Max HP+160",
+          "slot_index": null,
+          "verification_source": "video_confirmed",
+          "source_capture_reference": "screen-recording-2026-07-14",
+          "observed_at": "2026-07-14T00:00:00Z"
+        }
+      ],
       "unverified_active_enchantments": [],
       "available_enchantment_references": [
         {
@@ -19597,7 +19786,10 @@
         }
       ],
       "enchantments": [],
-      "enchantment_inventory_status": "unknown",
+      "enchantment_inventory_status": "not_applicable",
+      "enchantment_inventory_verification_source": null,
+      "enchantment_inventory_source_capture_reference": null,
+      "enchantment_inventory_observed_at": null,
       "confirmed_active_enchantments": [],
       "unverified_active_enchantments": [],
       "available_enchantment_references": [],
@@ -19645,7 +19837,10 @@
       },
       "normalized_effects": [],
       "enchantments": [],
-      "enchantment_inventory_status": "unknown",
+      "enchantment_inventory_status": "not_applicable",
+      "enchantment_inventory_verification_source": null,
+      "enchantment_inventory_source_capture_reference": null,
+      "enchantment_inventory_observed_at": null,
       "confirmed_active_enchantments": [],
       "unverified_active_enchantments": [],
       "available_enchantment_references": [],
@@ -19722,7 +19917,10 @@
         }
       ],
       "enchantments": [],
-      "enchantment_inventory_status": "unknown",
+      "enchantment_inventory_status": "not_applicable",
+      "enchantment_inventory_verification_source": null,
+      "enchantment_inventory_source_capture_reference": null,
+      "enchantment_inventory_observed_at": null,
       "confirmed_active_enchantments": [],
       "unverified_active_enchantments": [],
       "available_enchantment_references": [],
@@ -19799,7 +19997,10 @@
         }
       ],
       "enchantments": [],
-      "enchantment_inventory_status": "unknown",
+      "enchantment_inventory_status": "not_applicable",
+      "enchantment_inventory_verification_source": null,
+      "enchantment_inventory_source_capture_reference": null,
+      "enchantment_inventory_observed_at": null,
       "confirmed_active_enchantments": [],
       "unverified_active_enchantments": [],
       "available_enchantment_references": [],
@@ -19873,7 +20074,10 @@
         }
       ],
       "enchantments": [],
-      "enchantment_inventory_status": "unknown",
+      "enchantment_inventory_status": "not_applicable",
+      "enchantment_inventory_verification_source": null,
+      "enchantment_inventory_source_capture_reference": null,
+      "enchantment_inventory_observed_at": null,
       "confirmed_active_enchantments": [],
       "unverified_active_enchantments": [],
       "available_enchantment_references": [],
@@ -19959,7 +20163,7 @@
       }
     },
     "unidentified_slots": [],
-    "enchantment_inventory_warning": "Rune enchantment inventory incomplete"
+    "enchantment_inventory_warning": "1 equipped enchantable rune still has unknown enchantment status: Star of Fury."
   },
   "catalog_alternatives": {
     "Enhancement": [],

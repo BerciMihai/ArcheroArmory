@@ -33,7 +33,13 @@ CATALOG_CONFLICT_RESOLUTIONS = (
 )
 BUILD_STATUSES = ("draft", "validated")
 BUILD_CONFIDENCE_LEVELS = ("low", "medium", "high")
-ENCHANTMENT_INVENTORY_STATUSES = ("unknown", "partially_recorded", "complete", "confirmed_none")
+ENCHANTMENT_INVENTORY_STATUSES = (
+    "unknown",
+    "partially_recorded",
+    "complete",
+    "confirmed_none",
+    "not_applicable",
+)
 ENCHANTMENT_VERIFICATION_SOURCES = (
     "user_confirmed",
     "screenshot_confirmed",
@@ -434,8 +440,14 @@ class AccountRune(TimestampMixin, Base):
     __tablename__ = "account_runes"
     __table_args__ = (
         CheckConstraint(
-            "enchantment_inventory_status IN ('unknown', 'partially_recorded', 'complete', 'confirmed_none')",
+            "enchantment_inventory_status IN ('unknown', 'partially_recorded', 'complete', 'confirmed_none', 'not_applicable')",
             name="ck_account_runes_enchantment_inventory_status",
+        ),
+        CheckConstraint(
+            "enchantment_inventory_verification_source IS NULL OR "
+            "enchantment_inventory_verification_source IN ('user_confirmed', 'screenshot_confirmed', "
+            "'video_confirmed', 'manual_entry', 'imported_manifest')",
+            name="ck_account_runes_enchantment_inventory_verification_source",
         ),
         UniqueConstraint(
             "account_id",
@@ -463,6 +475,9 @@ class AccountRune(TimestampMixin, Base):
     enchantment_inventory_status: Mapped[str] = mapped_column(
         String(30), default="unknown", nullable=False, index=True
     )
+    enchantment_inventory_verification_source: Mapped[str | None] = mapped_column(String(30), nullable=True)
+    enchantment_inventory_source_capture_reference: Mapped[str | None] = mapped_column(String(160), nullable=True)
+    enchantment_inventory_observed_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
 
     account: Mapped[AccountProfile] = relationship(back_populates="account_runes")
     rune_definition: Mapped[RuneDefinition] = relationship(back_populates="account_runes")
@@ -502,6 +517,7 @@ class AccountRuneEnchantment(TimestampMixin, Base):
     source_capture_reference: Mapped[str | None] = mapped_column(String(160), nullable=True)
     observed_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     reviewer_notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    observed_effect_text: Mapped[str] = mapped_column(Text, nullable=False)
 
     account_rune: Mapped[AccountRune] = relationship(back_populates="enchantment_links")
     rune_enchantment: Mapped[RuneEnchantment] = relationship(back_populates="account_links")
@@ -510,14 +526,32 @@ class AccountRuneEnchantment(TimestampMixin, Base):
 @event.listens_for(AccountRuneEnchantment, "before_insert")
 @event.listens_for(AccountRuneEnchantment, "before_update")
 def _validate_account_rune_enchantment(_mapper, connection, target: AccountRuneEnchantment) -> None:
+    if not target.observed_effect_text:
+        target.observed_effect_text = connection.scalar(
+            select(RuneEnchantment.effect_text).where(RuneEnchantment.id == target.rune_enchantment_id)
+        )
     account_definition_id = connection.scalar(
         select(AccountRune.rune_definition_id).where(AccountRune.id == target.account_rune_id)
     )
-    enchantment_definition_id = connection.scalar(
-        select(RuneEnchantment.rune_definition_id).where(RuneEnchantment.id == target.rune_enchantment_id)
+    enchantment = connection.execute(
+        select(RuneEnchantment.rune_definition_id, RuneEnchantment.category).where(
+            RuneEnchantment.id == target.rune_enchantment_id
+        )
+    ).one_or_none()
+    account_category = connection.scalar(
+        select(RuneDefinition.category)
+        .join(AccountRune, AccountRune.rune_definition_id == RuneDefinition.id)
+        .where(AccountRune.id == target.account_rune_id)
     )
-    if account_definition_id is None or enchantment_definition_id != account_definition_id:
-        raise ValueError("The enchantment must belong to the same rune definition as the account rune")
+    if (
+        account_definition_id is None
+        or enchantment is None
+        or not (
+            enchantment.rune_definition_id == account_definition_id
+            or (enchantment.rune_definition_id is None and enchantment.category == account_category)
+        )
+    ):
+        raise ValueError("The enchantment must belong to the account rune or its category")
 
 
 def _legacy_display(rarity: str, enhancement_level: int) -> str:

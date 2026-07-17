@@ -8,7 +8,7 @@ from fastapi.responses import FileResponse, HTMLResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from pydantic import ValidationError
-from sqlalchemy import func, or_, select
+from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session, joinedload
 
 from app.builds.context import DEFAULT_BUILD_CONTEXT_PATH, write_build_context
@@ -428,7 +428,15 @@ def enchantment_review(request: Request, db: Session, rune_id: int, *, status_co
         raise HTTPException(status_code=404)
     compatible = db.scalars(
         select(RuneEnchantment)
-        .where(RuneEnchantment.rune_definition_id == rune.rune_definition_id)
+        .where(
+            or_(
+                RuneEnchantment.rune_definition_id == rune.rune_definition_id,
+                and_(
+                    RuneEnchantment.rune_definition_id.is_(None),
+                    RuneEnchantment.category == rune.rune_definition.category,
+                ),
+            )
+        )
         .order_by(RuneEnchantment.tier_label, RuneEnchantment.source_cell_id)
     ).all()
     values.setdefault("form_errors", {})
@@ -479,6 +487,8 @@ def rune_enchantment_inventory(
     ).unique().all()
     all_runes = db.scalars(select(AccountRune).options(joinedload(AccountRune.enchantment_links))).unique().all()
     reviewed = sum(item.enchantment_inventory_status in {"complete", "confirmed_none"} for item in all_runes)
+    not_applicable = sum(item.enchantment_inventory_status == "not_applicable" for item in all_runes)
+    enchantable_total = len(all_runes) - not_applicable
     confirmed = sum(
         link.active and link.verified for item in all_runes for link in item.enchantment_links
     )
@@ -491,9 +501,13 @@ def rune_enchantment_inventory(
         categories=RUNE_CATEGORIES,
         inventory_statuses=ENCHANTMENT_INVENTORY_STATUSES,
         reviewed=reviewed,
-        total=len(all_runes),
+        total=enchantable_total,
         confirmed=confirmed,
         unknown=unknown,
+        status_counts={
+            value: sum(item.enchantment_inventory_status == value for item in all_runes)
+            for value in ENCHANTMENT_INVENTORY_STATUSES
+        },
         filters={"status": status, "category": category, "equipped": equipped, "used": used},
     )
 
@@ -513,7 +527,15 @@ def rune_enchantment_review(rune_id: int, request: Request, db: Session = Depend
         raise HTTPException(status_code=404)
     compatible = db.scalars(
         select(RuneEnchantment)
-        .where(RuneEnchantment.rune_definition_id == rune.rune_definition_id)
+        .where(
+            or_(
+                RuneEnchantment.rune_definition_id == rune.rune_definition_id,
+                and_(
+                    RuneEnchantment.rune_definition_id.is_(None),
+                    RuneEnchantment.category == rune.rune_definition.category,
+                ),
+            )
+        )
         .order_by(RuneEnchantment.tier_label, RuneEnchantment.source_cell_id)
     ).all()
     return render(
@@ -539,10 +561,28 @@ async def rune_enchantment_status(rune_id: int, request: Request, db: Session = 
     status = str(form.get("inventory_status", ""))
     if status not in ENCHANTMENT_INVENTORY_STATUSES:
         return enchantment_review(request, db, rune_id, status_code=422, form_error="Choose a valid inventory status.")
-    if status == "confirmed_none" and any(link.active for link in rune.enchantment_links):
+    if status in {"confirmed_none", "not_applicable"} and any(link.active for link in rune.enchantment_links):
         return enchantment_review(
             request, db, rune_id, status_code=422,
             form_error="Deactivate or remove active enchantments before marking confirmed none.",
+        )
+    if status == "not_applicable" and db.scalar(
+        select(func.count(RuneEnchantment.id)).where(
+            or_(
+                RuneEnchantment.rune_definition_id == rune.rune_definition_id,
+                and_(
+                    RuneEnchantment.rune_definition_id.is_(None),
+                    RuneEnchantment.category == rune.rune_definition.category,
+                ),
+            )
+        )
+    ):
+        return enchantment_review(
+            request,
+            db,
+            rune_id,
+            status_code=422,
+            form_error="Not applicable is allowed only when the catalog has no compatible enchantments.",
         )
     rune.enchantment_inventory_status = status
     db.commit()
@@ -597,13 +637,19 @@ async def rune_enchantment_create(rune_id: int, request: Request, db: Session = 
         raise HTTPException(status_code=404)
     values, errors = _enchantment_form_values(await request.form())
     enchantment = db.get(RuneEnchantment, values["rune_enchantment_id"]) if values["rune_enchantment_id"] else None
-    if enchantment is None or enchantment.rune_definition_id != rune.rune_definition_id:
+    if enchantment is None or not (
+        enchantment.rune_definition_id == rune.rune_definition_id
+        or (
+            enchantment.rune_definition_id is None
+            and enchantment.category == rune.rune_definition.category
+        )
+    ):
         errors["rune_enchantment_id"] = "The selected enchantment does not belong to this rune."
     if enchantment and db.scalar(select(AccountRuneEnchantment.id).where(AccountRuneEnchantment.account_rune_id == rune_id, AccountRuneEnchantment.rune_enchantment_id == enchantment.id)):
         errors["rune_enchantment_id"] = "This enchantment has already been recorded."
     if errors:
         return enchantment_review(request, db, rune_id, status_code=422, form_errors=errors, form_values=values)
-    db.add(AccountRuneEnchantment(account_rune_id=rune_id, **values))
+    db.add(AccountRuneEnchantment(account_rune_id=rune_id, observed_effect_text=enchantment.effect_text, **values))
     if rune.enchantment_inventory_status == "unknown":
         rune.enchantment_inventory_status = "partially_recorded"
     db.commit()
@@ -619,7 +665,13 @@ async def rune_enchantment_update(rune_id: int, link_id: int, request: Request, 
     values, errors = _enchantment_form_values(await request.form())
     enchantment = db.get(RuneEnchantment, values["rune_enchantment_id"]) if values["rune_enchantment_id"] else None
     rune = db.get(AccountRune, rune_id)
-    if enchantment is None or enchantment.rune_definition_id != rune.rune_definition_id:
+    if enchantment is None or not (
+        enchantment.rune_definition_id == rune.rune_definition_id
+        or (
+            enchantment.rune_definition_id is None
+            and enchantment.category == rune.rune_definition.category
+        )
+    ):
         errors["rune_enchantment_id"] = "The selected enchantment does not belong to this rune."
     duplicate = db.scalar(select(AccountRuneEnchantment.id).where(AccountRuneEnchantment.account_rune_id == rune_id, AccountRuneEnchantment.rune_enchantment_id == values["rune_enchantment_id"], AccountRuneEnchantment.id != link_id))
     if duplicate:
@@ -628,6 +680,7 @@ async def rune_enchantment_update(rune_id: int, link_id: int, request: Request, 
         return enchantment_review(request, db, rune_id, status_code=422, form_errors=errors, form_values=values)
     for name, value in values.items():
         setattr(link, name, value)
+    link.observed_effect_text = enchantment.effect_text
     db.commit()
     return enchantment_review(request, db, rune_id, flash="Owned enchantment updated.")
 

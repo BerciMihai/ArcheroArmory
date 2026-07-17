@@ -160,8 +160,22 @@ def progression_context(db: Session) -> dict:
             "upgrade_requirements": current["transition_to_next"],
             "icon_availability": icon_map.get(rune.rune_definition.slug, "missing"),
             "enchantment_inventory_status": rune.enchantment_inventory_status,
+            "enchantment_inventory_verification_source": rune.enchantment_inventory_verification_source,
+            "enchantment_inventory_source_capture_reference": rune.enchantment_inventory_source_capture_reference,
+            "enchantment_inventory_observed_at": (
+                rune.enchantment_inventory_observed_at.isoformat() + "Z"
+                if rune.enchantment_inventory_observed_at
+                else None
+            ),
             "confirmed_active_enchantments": [
-                {"enchantment_key": item.rune_enchantment.source_cell_id, "tier_label": item.rune_enchantment.tier_label}
+                {
+                    "enchantment_key": item.rune_enchantment.source_cell_id,
+                    "tier_label": item.rune_enchantment.tier_label,
+                    "effect_text": item.observed_effect_text,
+                    "verification_source": item.verification_source,
+                    "source_capture_reference": item.source_capture_reference,
+                    "observed_at": item.observed_at.isoformat() + "Z" if item.observed_at else None,
+                }
                 for item in sorted(rune.enchantment_links, key=lambda value: value.rune_enchantment.source_cell_id)
                 if item.active and item.verified
             ],
@@ -177,7 +191,7 @@ def progression_context(db: Session) -> dict:
             ),
         })
     return {
-        "schema_version": 2,
+        "schema_version": 3,
         "catalog_revision": "1848",
         "evolution_stages": [_stage_payload(item) for item in stages],
         "transitions": [{

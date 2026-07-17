@@ -57,5 +57,5 @@ def test_schema_three_snapshot_is_upgraded_to_canonical_evolution():
         for key in ("evolution_level", "evolution_stage_key", "evolution_stage_name"):
             item.pop(key)
     upgraded = validate_snapshot(source)
-    assert upgraded["schema_version"] == 5
+    assert upgraded["schema_version"] == 6
     assert all("evolution_stage_key" in item and "enhancement_level" not in item for item in upgraded["account_runes"])

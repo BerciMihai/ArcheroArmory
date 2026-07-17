@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session, joinedload
 from app.models import AccountRune, AccountRuneEnchantment, AccountRuneSlotConfig, Build, BuildRune, RuneDefinition
 
 
-SCHEMA_VERSION = 4
+SCHEMA_VERSION = 5
 DEFAULT_BUILD_LIBRARY_PATH = Path("shared/build_library.json")
 
 
@@ -30,11 +30,21 @@ def _rune_payload(link: BuildRune) -> dict:
             "effect_semantics": tier.effect_semantics,
         },
         "enchantment_inventory_status": rune.enchantment_inventory_status,
+        "enchantment_inventory_verification_source": rune.enchantment_inventory_verification_source,
+        "enchantment_inventory_source_capture_reference": rune.enchantment_inventory_source_capture_reference,
+        "enchantment_inventory_observed_at": (
+            rune.enchantment_inventory_observed_at.isoformat() + "Z"
+            if rune.enchantment_inventory_observed_at
+            else None
+        ),
         "confirmed_active_enchantments": [
             {
                 "enchantment_key": item.rune_enchantment.source_cell_id,
                 "tier_label": item.rune_enchantment.tier_label,
-                "effect_text": item.rune_enchantment.effect_text,
+                "effect_text": item.observed_effect_text,
+                "verification_source": item.verification_source,
+                "source_capture_reference": item.source_capture_reference,
+                "observed_at": item.observed_at.isoformat() + "Z" if item.observed_at else None,
             }
             for item in sorted(rune.enchantment_links, key=lambda value: value.rune_enchantment.source_cell_id)
             if item.active and item.verified
@@ -91,7 +101,14 @@ def create_build_library(db: Session) -> dict:
                 "available_slots": sum(capacity.values()),
                 "completeness": f"{len(build.rune_links)}/{sum(capacity.values())}",
                 "enchantment_inventory_warning": (
-                    "Rune enchantment inventory incomplete"
+                    f"{len([link for link in build.rune_links if link.account_rune.enchantment_inventory_status in {'unknown', 'partially_recorded'}])} "
+                    "equipped enchantable rune still has unknown enchantment status: "
+                    + ", ".join(
+                        link.account_rune.rune_definition.canonical_name
+                        for link in build.rune_links
+                        if link.account_rune.enchantment_inventory_status in {"unknown", "partially_recorded"}
+                    )
+                    + "."
                     if any(
                         link.account_rune.enchantment_inventory_status in {"unknown", "partially_recorded"}
                         for link in build.rune_links

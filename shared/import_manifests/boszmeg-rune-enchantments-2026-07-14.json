@@ -1,0 +1,371 @@
+{
+  "schema_version": 1,
+  "account_display_name": "Boszmeg",
+  "observation_date": "2026-07-14",
+  "verification_method": "manually_reviewed_screen_recording",
+  "source_capture_reference": "screen-recording-2026-07-14",
+  "catalog_source_revision": "1848",
+  "runes": [
+    {
+      "rune_slug": "spin-spd-up",
+      "inventory_status": "complete",
+      "verification_source": "video_confirmed",
+      "source_capture_reference": "screen-recording-2026-07-14",
+      "observed_at": "2026-07-14",
+      "active_enchantments": [
+        {
+          "enchantment_key": "enchantment:Enhancement:1:Fine",
+          "effect_text": "ATK PWR+20",
+          "active": true,
+          "verified": true,
+          "verification_source": "video_confirmed",
+          "source_capture_reference": "screen-recording-2026-07-14",
+          "observed_at": "2026-07-14"
+        }
+      ]
+    },
+    {
+      "rune_slug": "sharp-arrow",
+      "inventory_status": "complete",
+      "verification_source": "video_confirmed",
+      "source_capture_reference": "screen-recording-2026-07-14",
+      "observed_at": "2026-07-14",
+      "active_enchantments": [
+        {
+          "enchantment_key": "enchantment:Enhancement:2:Fine",
+          "effect_text": "Main Weapon DMG+80",
+          "active": true,
+          "verified": true,
+          "verification_source": "video_confirmed",
+          "source_capture_reference": "screen-recording-2026-07-14",
+          "observed_at": "2026-07-14"
+        }
+      ]
+    },
+    {
+      "rune_slug": "giant-meteor",
+      "inventory_status": "complete",
+      "verification_source": "video_confirmed",
+      "source_capture_reference": "screen-recording-2026-07-14",
+      "observed_at": "2026-07-14",
+      "active_enchantments": [
+        {
+          "enchantment_key": "enchantment:Enhancement:7:Rare",
+          "effect_text": "Meteor DMG+160",
+          "active": true,
+          "verified": true,
+          "verification_source": "video_confirmed",
+          "source_capture_reference": "screen-recording-2026-07-14",
+          "observed_at": "2026-07-14"
+        }
+      ]
+    },
+    {
+      "rune_slug": "frostshock-seal",
+      "inventory_status": "complete",
+      "verification_source": "video_confirmed",
+      "source_capture_reference": "screen-recording-2026-07-14",
+      "observed_at": "2026-07-14",
+      "active_enchantments": [
+        {
+          "enchantment_key": "enchantment:Enhancement:4:Rare",
+          "effect_text": "Elemental DMG+160",
+          "active": true,
+          "verified": true,
+          "verification_source": "video_confirmed",
+          "source_capture_reference": "screen-recording-2026-07-14",
+          "observed_at": "2026-07-14"
+        }
+      ]
+    },
+    {
+      "rune_slug": "rootguard",
+      "inventory_status": "confirmed_none",
+      "verification_source": "video_confirmed",
+      "source_capture_reference": "screen-recording-2026-07-14",
+      "observed_at": "2026-07-14",
+      "active_enchantments": []
+    },
+    {
+      "rune_slug": "sawblade-circle",
+      "inventory_status": "confirmed_none",
+      "verification_source": "video_confirmed",
+      "source_capture_reference": "screen-recording-2026-07-14",
+      "observed_at": "2026-07-14",
+      "active_enchantments": []
+    },
+    {
+      "rune_slug": "dragonflight-sword",
+      "inventory_status": "confirmed_none",
+      "verification_source": "video_confirmed",
+      "source_capture_reference": "screen-recording-2026-07-14",
+      "observed_at": "2026-07-14",
+      "active_enchantments": []
+    },
+    {
+      "rune_slug": "ricochet-strike",
+      "inventory_status": "confirmed_none",
+      "verification_source": "video_confirmed",
+      "source_capture_reference": "screen-recording-2026-07-14",
+      "observed_at": "2026-07-14",
+      "active_enchantments": []
+    },
+    {
+      "rune_slug": "sprite-multishot",
+      "inventory_status": "confirmed_none",
+      "verification_source": "video_confirmed",
+      "source_capture_reference": "screen-recording-2026-07-14",
+      "observed_at": "2026-07-14",
+      "active_enchantments": []
+    },
+    {
+      "rune_slug": "sprite-link",
+      "inventory_status": "confirmed_none",
+      "verification_source": "video_confirmed",
+      "source_capture_reference": "screen-recording-2026-07-14",
+      "observed_at": "2026-07-14",
+      "active_enchantments": []
+    },
+    {
+      "rune_slug": "potion-magnet",
+      "inventory_status": "confirmed_none",
+      "verification_source": "video_confirmed",
+      "source_capture_reference": "screen-recording-2026-07-14",
+      "observed_at": "2026-07-14",
+      "active_enchantments": []
+    },
+    {
+      "rune_slug": "flamenox-seal",
+      "inventory_status": "confirmed_none",
+      "verification_source": "video_confirmed",
+      "source_capture_reference": "screen-recording-2026-07-14",
+      "observed_at": "2026-07-14",
+      "active_enchantments": []
+    },
+    {
+      "rune_slug": "vine-bind",
+      "inventory_status": "confirmed_none",
+      "verification_source": "video_confirmed",
+      "source_capture_reference": "screen-recording-2026-07-14",
+      "observed_at": "2026-07-14",
+      "active_enchantments": []
+    },
+    {
+      "rune_slug": "devil-pact",
+      "inventory_status": "confirmed_none",
+      "verification_source": "video_confirmed",
+      "source_capture_reference": "screen-recording-2026-07-14",
+      "observed_at": "2026-07-14",
+      "active_enchantments": []
+    },
+    {
+      "rune_slug": "intelligence",
+      "inventory_status": "confirmed_none",
+      "verification_source": "video_confirmed",
+      "source_capture_reference": "screen-recording-2026-07-14",
+      "observed_at": "2026-07-14",
+      "active_enchantments": []
+    },
+    {
+      "rune_slug": "guardian",
+      "inventory_status": "complete",
+      "verification_source": "video_confirmed",
+      "source_capture_reference": "screen-recording-2026-07-14",
+      "observed_at": "2026-07-14",
+      "active_enchantments": [
+        {
+          "enchantment_key": "enchantment:Blessing:1:Fine",
+          "effect_text": "ATK PWR+20",
+          "active": true,
+          "verified": true,
+          "verification_source": "video_confirmed",
+          "source_capture_reference": "screen-recording-2026-07-14",
+          "observed_at": "2026-07-14"
+        }
+      ]
+    },
+    {
+      "rune_slug": "revive",
+      "inventory_status": "complete",
+      "verification_source": "video_confirmed",
+      "source_capture_reference": "screen-recording-2026-07-14",
+      "observed_at": "2026-07-14",
+      "active_enchantments": [
+        {
+          "enchantment_key": "enchantment:Blessing:1:Rare",
+          "effect_text": "Max HP+160",
+          "active": true,
+          "verified": true,
+          "verification_source": "video_confirmed",
+          "source_capture_reference": "screen-recording-2026-07-14",
+          "observed_at": "2026-07-14"
+        }
+      ]
+    },
+    {
+      "rune_slug": "lucky-shadow",
+      "inventory_status": "unknown",
+      "active_enchantments": []
+    },
+    {
+      "rune_slug": "rabbits-foot",
+      "inventory_status": "unknown",
+      "active_enchantments": []
+    },
+    {
+      "rune_slug": "resilience",
+      "inventory_status": "unknown",
+      "active_enchantments": []
+    },
+    {
+      "rune_slug": "circle",
+      "inventory_status": "confirmed_none",
+      "verification_source": "video_confirmed",
+      "source_capture_reference": "screen-recording-2026-07-14",
+      "observed_at": "2026-07-14",
+      "active_enchantments": []
+    },
+    {
+      "rune_slug": "star-of-fury",
+      "inventory_status": "unknown",
+      "active_enchantments": []
+    },
+    {
+      "rune_slug": "sword-of-time",
+      "inventory_status": "confirmed_none",
+      "verification_source": "video_confirmed",
+      "source_capture_reference": "screen-recording-2026-07-14",
+      "observed_at": "2026-07-14",
+      "active_enchantments": []
+    },
+    {
+      "rune_slug": "strike-potion",
+      "inventory_status": "confirmed_none",
+      "verification_source": "video_confirmed",
+      "source_capture_reference": "screen-recording-2026-07-14",
+      "observed_at": "2026-07-14",
+      "active_enchantments": []
+    },
+    {
+      "rune_slug": "melee-sprite",
+      "inventory_status": "confirmed_none",
+      "verification_source": "video_confirmed",
+      "source_capture_reference": "screen-recording-2026-07-14",
+      "observed_at": "2026-07-14",
+      "active_enchantments": []
+    },
+    {
+      "rune_slug": "star-of-time",
+      "inventory_status": "confirmed_none",
+      "verification_source": "video_confirmed",
+      "source_capture_reference": "screen-recording-2026-07-14",
+      "observed_at": "2026-07-14",
+      "active_enchantments": []
+    },
+    {
+      "rune_slug": "flamenox-touch",
+      "inventory_status": "confirmed_none",
+      "verification_source": "video_confirmed",
+      "source_capture_reference": "screen-recording-2026-07-14",
+      "observed_at": "2026-07-14",
+      "active_enchantments": []
+    },
+    {
+      "rune_slug": "healing-sprite",
+      "inventory_status": "unknown",
+      "active_enchantments": []
+    },
+    {
+      "rune_slug": "plant-summon",
+      "inventory_status": "unknown",
+      "active_enchantments": []
+    },
+    {
+      "rune_slug": "equinox-bloom",
+      "inventory_status": "confirmed_none",
+      "verification_source": "video_confirmed",
+      "source_capture_reference": "screen-recording-2026-07-14",
+      "observed_at": "2026-07-14",
+      "active_enchantments": []
+    },
+    {
+      "rune_slug": "arrow-rain",
+      "inventory_status": "complete",
+      "verification_source": "video_confirmed",
+      "source_capture_reference": "screen-recording-2026-07-14",
+      "observed_at": "2026-07-14",
+      "active_enchantments": [
+        {
+          "enchantment_key": "enchantment:Ability:2:Rare",
+          "effect_text": "Main Weapon CRIT DMG+2%",
+          "active": true,
+          "verified": true,
+          "verification_source": "video_confirmed",
+          "source_capture_reference": "screen-recording-2026-07-14",
+          "observed_at": "2026-07-14"
+        }
+      ]
+    },
+    {
+      "rune_slug": "frostshock-touch",
+      "inventory_status": "complete",
+      "verification_source": "video_confirmed",
+      "source_capture_reference": "screen-recording-2026-07-14",
+      "observed_at": "2026-07-14",
+      "active_enchantments": [
+        {
+          "enchantment_key": "enchantment:Ability:1:Epic",
+          "effect_text": "Minion DMG REDUC+2%",
+          "active": true,
+          "verified": true,
+          "verification_source": "video_confirmed",
+          "source_capture_reference": "screen-recording-2026-07-14",
+          "observed_at": "2026-07-14"
+        }
+      ]
+    },
+    {
+      "rune_slug": "ring-of-agony",
+      "inventory_status": "complete",
+      "verification_source": "video_confirmed",
+      "source_capture_reference": "screen-recording-2026-07-14",
+      "observed_at": "2026-07-14",
+      "active_enchantments": [
+        {
+          "enchantment_key": "enchantment:Ability:5:Rare",
+          "effect_text": "Circle CRIT DMG+2%",
+          "active": true,
+          "verified": true,
+          "verification_source": "video_confirmed",
+          "source_capture_reference": "screen-recording-2026-07-14",
+          "observed_at": "2026-07-14"
+        }
+      ]
+    },
+    {
+      "rune_slug": "arrow-of-echoes",
+      "inventory_status": "not_applicable",
+      "active_enchantments": []
+    },
+    {
+      "rune_slug": "pulsing-orb",
+      "inventory_status": "not_applicable",
+      "active_enchantments": []
+    },
+    {
+      "rune_slug": "sword-strike-split",
+      "inventory_status": "not_applicable",
+      "active_enchantments": []
+    },
+    {
+      "rune_slug": "sprites-awe",
+      "inventory_status": "not_applicable",
+      "active_enchantments": []
+    },
+    {
+      "rune_slug": "sprite-assist",
+      "inventory_status": "not_applicable",
+      "active_enchantments": []
+    }
+  ]
+}

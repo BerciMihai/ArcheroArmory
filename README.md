@@ -427,6 +427,22 @@ are displayed separately, while catalog enchantments remain merely available. Ca
 must be opaque labels, never private filenames or local paths. OCR and media processing are not
 implemented.
 
+The verified 2026-07-14 account observation is stored separately from the initial unknown-state
+manifest:
+
+```powershell
+python -m app.account.import_enchantments_manifest shared/import_manifests/boszmeg-rune-enchantments-2026-07-14.json --dry-run
+python -m app.account.import_enchantments_manifest shared/import_manifests/boszmeg-rune-enchantments-2026-07-14.json --apply
+```
+
+The importer matches an observed effect against individual structured effects in compatible catalog
+cells. A compatible cell is either rune-specific or a category-wide `All Enhancement`, `All Ability`,
+or `All Blessing` record; a cell attached to another rune is rejected. It requires exactly one
+semantic match after conservative whitespace/case/operator-spacing normalization. Etched runes use
+`not_applicable` only because the catalog contains no compatible enchantment records for that
+category. Shared exports contain only the sanitized capture label
+`screen-recording-2026-07-14`, never media filenames, paths, frames, or hashes.
+
 ## Import review and future video recognition
 
 `ImportSession` stores file-level metadata and a hash. `ImportCandidate` stores a tentative rune match, detected fields, frame timestamp, confidence, status, and reviewer notes. The review screen supports matching unknown candidates, correcting rarity/enhancement/equipped state, accepting or rejecting them, and applying all accepted candidates idempotently.

@@ -28,7 +28,7 @@ from app.models import (
 )
 
 
-SCHEMA_VERSION = 4
+SCHEMA_VERSION = 5
 DEFAULT_BUILD_CONTEXT_PATH = Path("shared/build_context.json")
 FORBIDDEN_PATTERNS = (
     re.compile(r"[A-Za-z]:\\"),
@@ -232,13 +232,22 @@ def create_build_context(db: Session) -> dict[str, Any]:
                 "normalized_effects": _effect_entries(tier),
                 "enchantments": [_enchantment_payload(entry) for entry in available_enchantments],
                 "enchantment_inventory_status": item.enchantment_inventory_status,
+                "enchantment_inventory_verification_source": item.enchantment_inventory_verification_source,
+                "enchantment_inventory_source_capture_reference": item.enchantment_inventory_source_capture_reference,
+                "enchantment_inventory_observed_at": (
+                    item.enchantment_inventory_observed_at.isoformat() + "Z"
+                    if item.enchantment_inventory_observed_at
+                    else None
+                ),
                 "confirmed_active_enchantments": [
                     {
                         "enchantment_key": link.rune_enchantment.source_cell_id,
                         "tier_label": link.rune_enchantment.tier_label,
-                        "effect_text": link.rune_enchantment.effect_text,
+                        "effect_text": link.observed_effect_text,
                         "slot_index": link.slot_index,
                         "verification_source": link.verification_source,
+                        "source_capture_reference": link.source_capture_reference,
+                        "observed_at": link.observed_at.isoformat() + "Z" if link.observed_at else None,
                     }
                     for link in sorted(item.enchantment_links, key=lambda value: value.rune_enchantment.source_cell_id)
                     if link.active and link.verified
@@ -247,9 +256,11 @@ def create_build_context(db: Session) -> dict[str, Any]:
                     {
                         "enchantment_key": link.rune_enchantment.source_cell_id,
                         "tier_label": link.rune_enchantment.tier_label,
-                        "effect_text": link.rune_enchantment.effect_text,
+                        "effect_text": link.observed_effect_text,
                         "slot_index": link.slot_index,
                         "verification_source": link.verification_source,
+                        "source_capture_reference": link.source_capture_reference,
+                        "observed_at": link.observed_at.isoformat() + "Z" if link.observed_at else None,
                     }
                     for link in sorted(item.enchantment_links, key=lambda value: value.rune_enchantment.source_cell_id)
                     if link.active and not link.verified
@@ -343,11 +354,17 @@ def create_build_context(db: Session) -> dict[str, Any]:
             "slot_occupancy_by_category": slot_occupancy_by_category,
             "unidentified_slots": unknown_slots,
             "enchantment_inventory_warning": (
-                "Rune enchantment inventory incomplete"
-                if any(
-                    item.enchantment_inventory_status in {"unknown", "partially_recorded"}
+                f"{len([item for item in owned if item.equipped and item.enchantment_inventory_status in {'unknown', 'partially_recorded'}])} "
+                "equipped enchantable rune still has unknown enchantment status: "
+                + ", ".join(
+                    item.rune_definition.canonical_name
                     for item in owned
-                    if item.equipped
+                    if item.equipped and item.enchantment_inventory_status in {"unknown", "partially_recorded"}
+                )
+                + "."
+                if any(
+                    item.equipped and item.enchantment_inventory_status in {"unknown", "partially_recorded"}
+                    for item in owned
                 )
                 else None
             ),
