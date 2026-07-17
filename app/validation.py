@@ -23,8 +23,7 @@ class HeroInput(FormModel):
 
 class AccountRuneInput(FormModel):
     rune_definition_id: int = Field(gt=0)
-    rarity: str = Field(min_length=1, max_length=50)
-    enhancement_level: int = Field(default=0, ge=0)
+    evolution_stage_id: int = Field(gt=0)
     quantity: int = Field(default=1, ge=1)
     equipped: bool = False
     equipped_slot: str | None = Field(default=None, max_length=80)
@@ -55,6 +54,8 @@ class BuildInput(FormModel):
     purpose: str = Field(min_length=1, max_length=100)
     hero_id: int = Field(gt=0)
     notes: str | None = None
+    status: Literal["draft", "validated"] = "draft"
+    confidence: Literal["low", "medium", "high"] | None = None
 
 
 class RuneDefinitionInput(FormModel):

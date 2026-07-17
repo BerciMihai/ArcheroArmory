@@ -47,6 +47,12 @@ Deferred:
 
 ## Architecture
 
+### Canonical rune evolution
+
+Owned rune progression is represented by one ordered `RuneEvolutionStage`, sourced from the offline Game Vault `Rune Workshop` table (revision 1848). The verified sequence is Normal, Fine, Rare, Epic, Epic +1, Epic +2, Legendary, Legendary +1, Legendary +2, Legendary +3, and Mythic. `AccountRune.evolution_stage_id` is the source of truth; the legacy `rarity` and `enhancement_level` columns are retained temporarily only as derived compatibility fields. Catalog `RuneTier` rows reference the same global stage, so inventory, effects, builds, comparison, and exports use the same ordinal progression.
+
+The Boszmeg account manifest stores Etched unlock observations separately from global rules: the first two Etched slots use minimum non-Etched evolution levels 6 and 7 respectively; the third condition remains unknown. `Current Equipped — 2026-07-14` is validated with high confidence at 12/12 identified slots.
+
 ```text
 Browser / iPhone
        |
@@ -154,6 +160,29 @@ Check that SQLAlchemy metadata matches the migrated schema:
 python -m alembic check
 ```
 
+## Rune progression and local icons
+
+Rune ownership uses one canonical `RuneEvolutionStage`, not independent rarity and enhancement values. Game Vault revision 1848 defines 11 ordered stages from Normal through Mythic and ten consecutive transitions. The offline Rune Workshop table identifies two exact duplicate runes as the requirement for each transition; unlisted gold and material costs remain unknown.
+
+Apply or verify the normalized Workshop data without network access:
+
+```powershell
+python -m app.catalog.import_rune_workshop --dry-run
+python -m app.catalog.import_rune_workshop --apply
+python -m app.catalog.export_progression_context
+```
+
+Rune icons are intentionally absent from the public repository. Install the verified images from a local extracted source directory:
+
+```powershell
+python -m app.catalog.install_local_icons --source-root "C:\path\to\extracted-source" --dry-run
+python -m app.catalog.install_local_icons --source-root "C:\path\to\extracted-source" --apply
+```
+
+The installer validates image signatures, dimensions, and indexed SHA-256 hashes, then copies only matched assets into the Git-ignored `instance/catalog_icons/runes/` runtime directory. It never deletes unknown local icons. The app serves icons through a slug-restricted route and uses an accessible placeholder for missing images. Echo Scythe is currently absent from the offline archive.
+
+The Rune Upgrade Planner shows factual current/next stages, stat deltas, effect changes, known duplicate requirements, equipped status, and build usage. It does not recommend an upgrade, infer DPS, or claim affordability because account materials are not tracked. See `docs/catalog/rune-workshop-progression.md` for provenance and coverage.
+
 Migration `20260714_0002` moves the application from the original generic demo schema to dedicated Archero 2 tables. Migration `20260714_0003` separates global rune definitions and tiers from account-owned runes, migrates every existing rune, and rewires build associations to `AccountRune`. Published legacy tables remain available for validated downgrade/recovery and are not used by the live application.
 
 Migration `20260715_0006` adds separate tables for category base stats, rune/category enchantments, and the local icon metadata index. It does not store image blobs or absolute paths.
@@ -215,7 +244,7 @@ The SQLite database stays on the laptop and is never committed. A deterministic 
 python -m app.export_snapshot
 ```
 
-Snapshot schema v2 includes a catalog schema version, represents owned runes with stable catalog slugs, and makes builds reference account inventory entry IDs. It does not duplicate full catalog descriptions or tier effects inside every owned rune. The importer remains compatible with snapshot schema v1 and upgrades old rune/build references during validation.
+Snapshot schema v3 includes a catalog schema version, represents owned runes with stable catalog slugs, records account-specific rune slot configuration and unidentified observed build slots, and makes builds reference account inventory entry IDs. It does not duplicate full catalog descriptions or tier effects inside every owned rune. The importer remains compatible with snapshot schemas v1 and v2 and upgrades old rune/build references during validation.
 
 The exporter:
 
@@ -249,6 +278,38 @@ Import replaces the live account inventory tables with the validated snapshot co
 This script regenerates the snapshot, stages only `shared/account_snapshot.json`, commits only if it changed, and pushes with the already configured Git credentials. It never requests, prints, or stores a GitHub token.
 
 **This repository is public, so `shared/account_snapshot.json` is public account data. Review its diff before publishing.** Do not put private notes or identifying information into fields intended for the shared snapshot.
+
+### Verified account manifest and build context
+
+The public manifest `shared/import_manifests/boszmeg-runes-2026-07-14.json` records a manually reviewed in-game inventory observation. It contains only deliberate game-account facts: stable catalog slugs, owned rarity and enhancement values, equipment state, verification state, and two review notes. It does not contain the source video, captures, device metadata, local paths, network addresses, or media hashes.
+
+Preview the transactional import without modifying SQLite:
+
+```powershell
+python -m app.account.import_manifest shared\import_manifests\boszmeg-runes-2026-07-14.json --dry-run
+```
+
+Apply it explicitly:
+
+```powershell
+python -m app.account.import_manifest shared\import_manifests\boszmeg-runes-2026-07-14.json --apply
+```
+
+The importer requires every stable slug to exist in the global catalog, preserves existing `AccountRune` IDs and saved-build associations, never deletes unlisted inventory, and stops on ambiguous duplicate inventory records. Reapplying an unchanged manifest is idempotent.
+
+The manifest also records account-specific rune slot capacity. Boszmeg currently has 4 Enhancement, 4 Ability, 2 Blessing, and 2 Etched slots unlocked. The game maximum recorded for Etched is 3, but the third slot is still locked for this account. Etched unlock conditions are retained as account observation notes rather than global rules.
+
+The observed `Current Equipped — 2026-07-14` build is **validated** with **high** confidence. All 12 unlocked slots are identified: Enhancement 4/4, Ability 4/4, Blessing 2/2, and Etched 2/2. The authoritative manifest contains 38 owned runes and preserves stable catalog slugs and canonical evolution stages.
+
+Build validation uses the current account configuration: at most 4 Enhancement, 4 Ability, 2 Blessing, and 2 Etched runes. Drafts may leave slots empty. A build cannot be marked validated until every currently unlocked rune slot has an identified inventory rune.
+
+Generate the deterministic analysis input used for future user-directed build work:
+
+```powershell
+python -m app.builds.export_context
+```
+
+This writes `shared/build_context.json`, joining each owned rune to its matching rarity effect, category base stats, available enchantments, aliases, verification, and source attribution. It also lists equipped runes and unowned catalog alternatives. The export deliberately contains no recommendations, scoring, database IDs, local paths, media, credentials, or private network details. The **My Runes** page provides the same export action.
 
 ## Global rune catalog workflow
 

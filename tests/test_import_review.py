@@ -13,7 +13,7 @@ def test_candidate_review_and_idempotent_apply(client, db_session):
 
     review = client.put(
         f"/imports/candidates/{candidate.id}",
-        data={"rune_definition_id": str(definition.id), "detected_rarity": "Epic", "detected_enhancement_level": "4", "detected_equipped": "yes", "status": "accepted", "reviewer_notes": "Corrected manually"},
+        data={"rune_definition_id": str(definition.id), "detected_rarity": "Epic", "detected_enhancement_level": "2", "detected_equipped": "yes", "status": "accepted", "reviewer_notes": "Corrected manually"},
         headers={"HX-Request": "true"},
     )
     assert review.status_code == 200
@@ -26,6 +26,6 @@ def test_candidate_review_and_idempotent_apply(client, db_session):
     assert first.status_code == second.status_code == 200
     assert db_session.scalar(select(func.count(AccountRune.id))) == 1
     owned = db_session.scalar(select(AccountRune))
-    assert owned.enhancement_level == 4
+    assert owned.enhancement_level == 2
     assert owned.equipped is True
     assert owned.detection_confidence == 0.72

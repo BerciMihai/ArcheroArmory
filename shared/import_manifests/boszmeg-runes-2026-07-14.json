@@ -1,0 +1,90 @@
+{
+  "schema_version": 2,
+  "account_display_name": "Boszmeg",
+  "observed_power": 1050000,
+  "active_hero": "Thor",
+  "observation_date": "2026-07-14",
+  "verification_method": "manually_reviewed_screen_recording",
+  "catalog_source_revision": "1848",
+  "slot_configuration": [
+    {
+      "category": "Enhancement",
+      "unlocked_slots": 4,
+      "game_max_slots": 4,
+      "unlock_notes": "All four Enhancement slots are confirmed available for this account."
+    },
+    {
+      "category": "Ability",
+      "unlocked_slots": 4,
+      "game_max_slots": 4,
+      "unlock_notes": "All four Ability slots are confirmed available for this account."
+    },
+    {
+      "category": "Blessing",
+      "unlocked_slots": 2,
+      "game_max_slots": 2,
+      "unlock_notes": "Both Blessing slots are confirmed available for this account."
+    },
+    {
+      "category": "Etched",
+      "unlocked_slots": 2,
+      "game_max_slots": 3,
+      "unlock_notes": "Account observation: the first Etched slot unlocks when all equipped non-Etched runes are at least Epic +2; the second unlocks when they are Legendary; the third remains locked. These are account observation notes, not global game rules."
+    }
+  ],
+  "observed_equipped_snapshot": {
+    "name": "Current Equipped",
+    "status": "draft",
+    "confidence": "medium",
+    "occupied_slots": 12,
+    "completeness": "9/12 identified",
+    "consistency_warning": "Expected 12 equipped runes from observed slot occupancy, but only 9 inventory records are currently identified as equipped",
+    "identified_rune_slugs": [
+      "spin-spd-up",
+      "sharp-arrow",
+      "giant-meteor",
+      "guardian",
+      "arrow-rain",
+      "frostshock-touch",
+      "ring-of-agony",
+      "arrow-of-echoes",
+      "pulsing-orb"
+    ],
+    "unidentified_slots": [
+      {"category": "Enhancement", "slot_index": 4, "label": "Enhancement slot 4"},
+      {"category": "Ability", "slot_index": 4, "label": "Ability slot 4"},
+      {"category": "Blessing", "slot_index": 2, "label": "Blessing slot 2"}
+    ]
+  },
+  "runes": [
+    {"slug": "spin-spd-up", "rarity": "Legendary", "enhancement_level": 0, "quantity": 1, "equipped": true, "equipped_slot": null, "verified": true, "notes": null},
+    {"slug": "sharp-arrow", "rarity": "Legendary", "enhancement_level": 0, "quantity": 1, "equipped": true, "equipped_slot": null, "verified": true, "notes": null},
+    {"slug": "giant-meteor", "rarity": "Legendary", "enhancement_level": 0, "quantity": 1, "equipped": true, "equipped_slot": null, "verified": true, "notes": null},
+    {"slug": "rootguard", "rarity": "Legendary", "enhancement_level": 1, "quantity": 1, "equipped": false, "equipped_slot": null, "verified": true, "notes": null},
+    {"slug": "sawblade-circle", "rarity": "Legendary", "enhancement_level": 0, "quantity": 1, "equipped": false, "equipped_slot": null, "verified": true, "notes": null},
+    {"slug": "dragonflight-sword", "rarity": "Legendary", "enhancement_level": 0, "quantity": 1, "equipped": false, "equipped_slot": null, "verified": true, "notes": null},
+    {"slug": "ricochet-strike", "rarity": "Legendary", "enhancement_level": 0, "quantity": 1, "equipped": false, "equipped_slot": null, "verified": true, "notes": null},
+    {"slug": "sprite-multishot", "rarity": "Legendary", "enhancement_level": 0, "quantity": 1, "equipped": false, "equipped_slot": null, "verified": true, "notes": null},
+    {"slug": "potion-magnet", "rarity": "Legendary", "enhancement_level": 0, "quantity": 1, "equipped": false, "equipped_slot": null, "verified": true, "notes": null},
+    {"slug": "flamenox-seal", "rarity": "Legendary", "enhancement_level": 0, "quantity": 1, "equipped": false, "equipped_slot": null, "verified": true, "notes": null},
+    {"slug": "vine-bind", "rarity": "Legendary", "enhancement_level": 0, "quantity": 1, "equipped": false, "equipped_slot": null, "verified": true, "notes": null},
+    {"slug": "devil-pact", "rarity": "Legendary", "enhancement_level": 0, "quantity": 1, "equipped": false, "equipped_slot": null, "verified": true, "notes": null},
+    {"slug": "intelligence", "rarity": "Legendary", "enhancement_level": 0, "quantity": 1, "equipped": false, "equipped_slot": null, "verified": true, "notes": null},
+    {"slug": "guardian", "rarity": "Legendary", "enhancement_level": 0, "quantity": 1, "equipped": true, "equipped_slot": null, "verified": true, "notes": null},
+    {"slug": "circle", "rarity": "Legendary", "enhancement_level": 0, "quantity": 1, "equipped": false, "equipped_slot": null, "verified": true, "notes": null},
+    {"slug": "sword-of-time", "rarity": "Legendary", "enhancement_level": 0, "quantity": 1, "equipped": false, "equipped_slot": null, "verified": true, "notes": null},
+    {"slug": "strike-potion", "rarity": "Legendary", "enhancement_level": 0, "quantity": 1, "equipped": false, "equipped_slot": null, "verified": true, "notes": null},
+    {"slug": "melee-sprite", "rarity": "Legendary", "enhancement_level": 0, "quantity": 1, "equipped": false, "equipped_slot": null, "verified": true, "notes": null},
+    {"slug": "star-of-time", "rarity": "Legendary", "enhancement_level": 0, "quantity": 1, "equipped": false, "equipped_slot": null, "verified": true, "notes": null},
+    {"slug": "flamenox-touch", "rarity": "Legendary", "enhancement_level": 0, "quantity": 1, "equipped": false, "equipped_slot": null, "verified": true, "notes": null},
+    {"slug": "equinox-bloom", "rarity": "Legendary", "enhancement_level": 0, "quantity": 1, "equipped": false, "equipped_slot": null, "verified": true, "notes": null},
+    {"slug": "arrow-rain", "rarity": "Legendary", "enhancement_level": 0, "quantity": 1, "equipped": true, "equipped_slot": null, "verified": true, "notes": null},
+    {"slug": "frostshock-touch", "rarity": "Legendary", "enhancement_level": 0, "quantity": 1, "equipped": true, "equipped_slot": null, "verified": true, "notes": null},
+    {"slug": "ring-of-agony", "rarity": "Legendary", "enhancement_level": 0, "quantity": 1, "equipped": true, "equipped_slot": null, "verified": true, "notes": null},
+    {"slug": "arrow-of-echoes", "rarity": "Legendary", "enhancement_level": 0, "quantity": 1, "equipped": true, "equipped_slot": null, "verified": true, "notes": "Current capture confirms Legendary and equipped. No enhancement-level badge was clearly visible; stored as +0 pending later correction."},
+    {"slug": "pulsing-orb", "rarity": "Epic", "enhancement_level": 2, "quantity": 1, "equipped": true, "equipped_slot": null, "verified": true, "notes": "Confirmed from the equipped icon, visible +2 inventory badge and the user's prior inventory statement."},
+    {"slug": "sword-strike-split", "rarity": "Epic", "enhancement_level": 0, "quantity": 1, "equipped": false, "equipped_slot": null, "verified": true, "notes": null},
+    {"slug": "sprites-awe", "rarity": "Rare", "enhancement_level": 0, "quantity": 1, "equipped": false, "equipped_slot": null, "verified": true, "notes": null},
+    {"slug": "sprite-assist", "rarity": "Rare", "enhancement_level": 0, "quantity": 1, "equipped": false, "equipped_slot": null, "verified": true, "notes": null}
+  ]
+}

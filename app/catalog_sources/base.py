@@ -7,8 +7,8 @@ import time
 from typing import Any
 
 
-CATALOG_SCHEMA_VERSION = 2
-ADAPTER_VERSION = "2.0"
+CATALOG_SCHEMA_VERSION = 3
+ADAPTER_VERSION = "3.0"
 
 
 class CatalogValidationError(ValueError):

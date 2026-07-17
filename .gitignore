@@ -28,6 +28,7 @@ database/
 backups/
 logs/
 imports/
+instance/
 catalog/source_snapshots/
 # Manually downloaded source archives, raw pages, images, and site assets
 catalog/manual_sources/

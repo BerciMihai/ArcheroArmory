@@ -1,0 +1,275 @@
+{
+  "schema_version": 3,
+  "slot_configuration": [
+    {
+      "category": "Ability",
+      "unlocked_slots": 4,
+      "game_max_slots": 4,
+      "unlock_requirements": null
+    },
+    {
+      "category": "Blessing",
+      "unlocked_slots": 2,
+      "game_max_slots": 2,
+      "unlock_requirements": null
+    },
+    {
+      "category": "Enhancement",
+      "unlocked_slots": 4,
+      "game_max_slots": 4,
+      "unlock_requirements": null
+    },
+    {
+      "category": "Etched",
+      "unlocked_slots": 2,
+      "game_max_slots": 3,
+      "unlock_requirements": [
+        {
+          "all_equipped_non_etched_min_evolution_level": 6,
+          "slot_index": 1,
+          "status": "confirmed"
+        },
+        {
+          "all_equipped_non_etched_min_evolution_level": 7,
+          "slot_index": 2,
+          "status": "confirmed"
+        },
+        {
+          "condition": null,
+          "slot_index": 3,
+          "status": "unknown"
+        }
+      ]
+    }
+  ],
+  "builds": [
+    {
+      "name": "Current Equipped — 2026-07-14",
+      "purpose": "Observed account state",
+      "hero": "Thor",
+      "status": "validated",
+      "confidence": "high",
+      "notes": null,
+      "configured_slots": 12,
+      "current_capacity": 12,
+      "available_slots": 12,
+      "completeness": "12/12",
+      "runes": [
+        {
+          "slug": "star-of-fury",
+          "category": "Ability",
+          "slot_label": "Ability 1",
+          "evolution_level": 7,
+          "evolution_stage_key": "legendary",
+          "evolution_stage_name": "Legendary",
+          "rarity_family": "Legendary",
+          "plus_rank": 0,
+          "current_rune_effect": {
+            "effect_text": "Recover 0.5% Max HP when a Meteor hits",
+            "effect_semantics": "ambiguous"
+          },
+          "icon": {
+            "availability": "runtime_local_or_placeholder",
+            "route": "/catalog/runes/star-of-fury/icon"
+          }
+        },
+        {
+          "slug": "arrow-rain",
+          "category": "Ability",
+          "slot_label": "Ability 2",
+          "evolution_level": 7,
+          "evolution_stage_key": "legendary",
+          "evolution_stage_name": "Legendary",
+          "rarity_family": "Legendary",
+          "plus_rank": 0,
+          "current_rune_effect": {
+            "effect_text": "Main weapon ATK SPD increases by 15%",
+            "effect_semantics": "upgrade_delta"
+          },
+          "icon": {
+            "availability": "runtime_local_or_placeholder",
+            "route": "/catalog/runes/arrow-rain/icon"
+          }
+        },
+        {
+          "slug": "frostshock-touch",
+          "category": "Ability",
+          "slot_label": "Ability 3",
+          "evolution_level": 7,
+          "evolution_stage_key": "legendary",
+          "evolution_stage_name": "Legendary",
+          "rarity_family": "Legendary",
+          "plus_rank": 0,
+          "current_rune_effect": {
+            "effect_text": "Initial Ability: Freeze a random enemy every 2s",
+            "effect_semantics": "unlock_delta"
+          },
+          "icon": {
+            "availability": "runtime_local_or_placeholder",
+            "route": "/catalog/runes/frostshock-touch/icon"
+          }
+        },
+        {
+          "slug": "ring-of-agony",
+          "category": "Ability",
+          "slot_label": "Ability 4",
+          "evolution_level": 7,
+          "evolution_stage_key": "legendary",
+          "evolution_stage_name": "Legendary",
+          "rarity_family": "Legendary",
+          "plus_rank": 0,
+          "current_rune_effect": {
+            "effect_text": "Ring of Agony deals 1x ATK PWR as damage every second to enemies inside the ring",
+            "effect_semantics": "ambiguous"
+          },
+          "icon": {
+            "availability": "runtime_local_or_placeholder",
+            "route": "/catalog/runes/ring-of-agony/icon"
+          }
+        },
+        {
+          "slug": "guardian",
+          "category": "Blessing",
+          "slot_label": "Blessing 1",
+          "evolution_level": 7,
+          "evolution_stage_key": "legendary",
+          "evolution_stage_name": "Legendary",
+          "rarity_family": "Legendary",
+          "plus_rank": 0,
+          "current_rune_effect": {
+            "effect_text": "DMG taken -10%",
+            "effect_semantics": "ambiguous"
+          },
+          "icon": {
+            "availability": "runtime_local_or_placeholder",
+            "route": "/catalog/runes/guardian/icon"
+          }
+        },
+        {
+          "slug": "revive",
+          "category": "Blessing",
+          "slot_label": "Blessing 2",
+          "evolution_level": 6,
+          "evolution_stage_key": "epic-plus-2",
+          "evolution_stage_name": "Epic +2",
+          "rarity_family": "Epic",
+          "plus_rank": 2,
+          "current_rune_effect": {
+            "effect_text": "Unlocks Rune Enchantment",
+            "effect_semantics": "unlock_delta"
+          },
+          "icon": {
+            "availability": "runtime_local_or_placeholder",
+            "route": "/catalog/runes/revive/icon"
+          }
+        },
+        {
+          "slug": "spin-spd-up",
+          "category": "Enhancement",
+          "slot_label": "Enhancement 1",
+          "evolution_level": 7,
+          "evolution_stage_key": "legendary",
+          "evolution_stage_name": "Legendary",
+          "rarity_family": "Legendary",
+          "plus_rank": 0,
+          "current_rune_effect": {
+            "effect_text": "Circle speed increases by 100%",
+            "effect_semantics": "upgrade_delta"
+          },
+          "icon": {
+            "availability": "runtime_local_or_placeholder",
+            "route": "/catalog/runes/spin-spd-up/icon"
+          }
+        },
+        {
+          "slug": "sharp-arrow",
+          "category": "Enhancement",
+          "slot_label": "Enhancement 2",
+          "evolution_level": 7,
+          "evolution_stage_key": "legendary",
+          "evolution_stage_name": "Legendary",
+          "rarity_family": "Legendary",
+          "plus_rank": 0,
+          "current_rune_effect": {
+            "effect_text": "Main weapon DMG increases by 20%",
+            "effect_semantics": "upgrade_delta"
+          },
+          "icon": {
+            "availability": "runtime_local_or_placeholder",
+            "route": "/catalog/runes/sharp-arrow/icon"
+          }
+        },
+        {
+          "slug": "giant-meteor",
+          "category": "Enhancement",
+          "slot_label": "Enhancement 3",
+          "evolution_level": 7,
+          "evolution_stage_key": "legendary",
+          "evolution_stage_name": "Legendary",
+          "rarity_family": "Legendary",
+          "plus_rank": 0,
+          "current_rune_effect": {
+            "effect_text": "After absorbing a Meteor Potion, 50% chance to summon 1 extra Meteor",
+            "effect_semantics": "ambiguous"
+          },
+          "icon": {
+            "availability": "runtime_local_or_placeholder",
+            "route": "/catalog/runes/giant-meteor/icon"
+          }
+        },
+        {
+          "slug": "frostshock-seal",
+          "category": "Enhancement",
+          "slot_label": "Enhancement 4",
+          "evolution_level": 7,
+          "evolution_stage_key": "legendary",
+          "evolution_stage_name": "Legendary",
+          "rarity_family": "Legendary",
+          "plus_rank": 0,
+          "current_rune_effect": {
+            "effect_text": "Freezing deepens enemy injuries by 30%",
+            "effect_semantics": "ambiguous"
+          },
+          "icon": {
+            "availability": "runtime_local_or_placeholder",
+            "route": "/catalog/runes/frostshock-seal/icon"
+          }
+        },
+        {
+          "slug": "arrow-of-echoes",
+          "category": "Etched",
+          "slot_label": "Etched 1",
+          "evolution_level": 7,
+          "evolution_stage_key": "legendary",
+          "evolution_stage_name": "Legendary",
+          "rarity_family": "Legendary",
+          "plus_rank": 0,
+          "current_rune_effect": {
+            "effect_text": "Starting skill: Diagonal Arrow",
+            "effect_semantics": "ambiguous"
+          },
+          "icon": {
+            "availability": "runtime_local_or_placeholder",
+            "route": "/catalog/runes/arrow-of-echoes/icon"
+          }
+        },
+        {
+          "slug": "pulsing-orb",
+          "category": "Etched",
+          "slot_label": "Etched 2",
+          "evolution_level": 6,
+          "evolution_stage_key": "epic-plus-2",
+          "evolution_stage_name": "Epic +2",
+          "rarity_family": "Epic",
+          "plus_rank": 2,
+          "current_rune_effect": null,
+          "icon": {
+            "availability": "runtime_local_or_placeholder",
+            "route": "/catalog/runes/pulsing-orb/icon"
+          }
+        }
+      ],
+      "unknown_rune_slots": []
+    }
+  ]
+}

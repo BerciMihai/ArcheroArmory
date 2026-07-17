@@ -154,7 +154,7 @@ def test_deterministic_export_has_no_database_ids(db_session, tmp_path):
     write_catalog(db_session, second)
     assert first.read_bytes() == second.read_bytes()
     exported = json.loads(first.read_text(encoding="utf-8"))
-    assert exported["schema_version"] == 2
+    assert exported["schema_version"] == 3
     assert "id" not in exported["runes"][0]
     assert exported["runes"][0]["slug"] == "archers-tempo"
 

@@ -1,14 +1,23 @@
 {% if flash %}<div class="alert alert-success" role="status">{{ flash }}</div>{% endif %}
-<div class="d-flex justify-content-between align-items-center mb-4"><div><span class="eyebrow">OWNED INVENTORY</span><h2 class="h4 mb-0">My Runes</h2></div><a class="btn btn-accent" href="/rune-catalog"><i class="bi bi-journal-plus me-2"></i>Add from catalog</a></div>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4"><div><span class="eyebrow">OWNED INVENTORY</span><h2 class="h4 mb-0">My Runes</h2></div><div class="d-flex gap-2"><button class="btn btn-outline-light" type="button" hx-post="/runes/export-build-context" hx-target="#build-context-status" hx-disabled-elt="this"><i class="bi bi-box-arrow-up me-2"></i>Export build context</button><a class="btn btn-accent" href="/rune-catalog"><i class="bi bi-journal-plus me-2"></i>Add from catalog</a></div></div>
+<div id="build-context-status" class="mb-3"></div>
+<div class="row g-3 mb-4">
+  <div class="col-sm-6 col-xl-3"><div class="metric-card"><span>Owned catalog runes</span><strong>{{ summary.owned }} / {{ summary.catalog }}</strong></div></div>
+  <div class="col-sm-6 col-xl-3"><div class="metric-card"><span>Equipped</span><strong>{{ summary.equipped }}</strong></div></div>
+  <div class="col-sm-6 col-xl-3"><div class="metric-card"><span>Legendary or higher</span><strong>{{ summary.legendary_or_higher }}</strong><small class="d-block text-secondary">Highest level {{ summary.highest_evolution_level }}</small></div></div>
+  <div class="col-sm-6 col-xl-3"><div class="metric-card"><span>Evolution stages</span><div>{% for stage, count in summary.stage_counts.items() %}<span class="badge text-bg-dark border me-1">{{ stage }} {{ count }}</span>{% endfor %}</div></div></div>
+</div>
+<div class="small text-secondary mb-3"><strong>Categories:</strong> {% for category, count in summary.category_counts.items() %}<span class="badge text-bg-dark border me-1">{{ category }} {{ count }}</span>{% endfor %}</div>
+<div class="small text-secondary mb-3"><strong>Derived rarity families:</strong> {% for family, count in summary.family_counts.items() %}<span class="badge text-bg-dark border me-1">{{ family }} {{ count }}</span>{% endfor %}</div>
 <div id="rune-editor" class="mb-4"></div>
 <div class="panel">
   <div class="category-tabs mb-3" role="group" aria-label="Rune category filters"><button type="button" class="btn btn-sm btn-outline-light" hx-get="/runes/list" hx-target="#rune-results">All</button>{% for category in categories %}<button type="button" class="btn btn-sm btn-outline-light" hx-get="/runes/list?category={{ category|urlencode }}" hx-target="#rune-results">{{ category }}</button>{% endfor %}</div>
   <form class="row g-2 mb-3" hx-get="/runes/list" hx-target="#rune-results" hx-trigger="input changed delay:300ms, change" aria-label="Filter runes">
     <div class="col-md-4"><label class="visually-hidden" for="rune-search">Search runes</label><input id="rune-search" class="form-control" type="search" name="q" placeholder="Search catalog name or notes"></div>
-    <div class="col-md-2"><label class="visually-hidden" for="rune-rarity">Rarity</label><select id="rune-rarity" class="form-select" name="rarity"><option value="">All rarities</option>{% for rarity in rarities %}<option>{{ rarity }}</option>{% endfor %}</select></div>
+    <div class="col-md-2"><label class="visually-hidden" for="rune-stage-filter">Evolution stage</label><select id="rune-stage-filter" class="form-select" name="evolution_stage"><option value="">All stages</option>{% for stage in stages %}<option value="{{ stage.id }}">Lv. {{ stage.evolution_level }} — {{ stage.display_name }}</option>{% endfor %}</select></div>
     <div class="col-md-2"><label class="visually-hidden" for="rune-equipped">Equipped</label><select id="rune-equipped" class="form-select" name="equipped"><option value="">All equipment states</option><option value="yes">Equipped only</option></select></div>
     <div class="col-md-2"><label class="visually-hidden" for="rune-verified">Verification</label><select id="rune-verified" class="form-select" name="verified"><option value="">All verification states</option><option value="yes">Verified</option><option value="no">Unverified</option></select></div>
-    <div class="col-md-2"><label class="visually-hidden" for="rune-sort">Sort runes</label><select id="rune-sort" class="form-select" name="sort"><option value="category">Category</option><option value="rarity">Rarity</option><option value="enhancement">Enhancement level</option><option value="name">Name</option></select></div>
+    <div class="col-md-2"><label class="visually-hidden" for="rune-sort">Sort runes</label><select id="rune-sort" class="form-select" name="sort"><option value="category">Category</option><option value="evolution">Evolution level</option><option value="name">Name</option></select></div>
   </form>
   <div id="rune-results">{% include "partials/rune_results.html" %}</div>
 </div>

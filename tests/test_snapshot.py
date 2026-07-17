@@ -58,6 +58,10 @@ def test_v1_snapshot_is_upgraded_backwards_compatibly():
         "builds": [{"id": 3, "name": "Legacy", "purpose": "Test", "hero_id": 1, "notes": None, "runes": [{"rune_id": 7, "slot_label": "Etched 1"}], "equipment": [], "relics": [], "pets": [], "created_at": timestamp, "updated_at": timestamp}],
     }
     upgraded = validate_snapshot(old)
-    assert upgraded["schema_version"] == 2
+    assert upgraded["schema_version"] == 4
     assert upgraded["account_runes"][0]["rune_slug"] == "storm-mark"
+    assert upgraded["account_runes"][0]["evolution_stage_key"] == "epic-plus-2"
+    assert upgraded["account_runes"][0]["evolution_level"] == 6
     assert upgraded["builds"][0]["runes"] == [{"account_rune_id": 7, "slot_label": "Etched 1"}]
+    assert upgraded["builds"][0]["status"] == "draft"
+    assert upgraded["builds"][0]["unknown_rune_slots"] == []
